@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("手机宽度下沿用历史并单击完成，下一组预填且不自动提交", async ({ page }) => {
+test("手机宽度下快捷改重、沿用上组和倒计时集中在记组区", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const start = new Date("2026-09-12T08:00:00Z");
   await page.clock.setFixedTime(start);
@@ -27,10 +27,18 @@ test("手机宽度下沿用历史并单击完成，下一组预填且不自动�
     return route.fulfill({ status: 404, json: { code: 404, message: "not found" } });
   });
   await page.goto("/workouts");
-  await expect(page.getByLabel("重量 kg", { exact: true })).toHaveValue("60");
-  await expect(page.getByLabel("次数", { exact: true })).toHaveValue("10");
+  const entry = page.getByRole("region", { name: "卧推 快速记组" });
+  await expect(entry.getByLabel("重量 kg", { exact: true })).toHaveValue("60");
+  await expect(entry.getByLabel("次数", { exact: true })).toHaveValue("10");
+  const plus = entry.getByRole("button", { name: "加重 2.5 kg" });
+  const minus = entry.getByRole("button", { name: "减重 2.5 kg" });
+  expect((await plus.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  expect((await minus.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await plus.click();
+  await expect(entry.getByLabel("重量 kg")).toHaveValue("62.5");
+  await minus.click();
   expect(saved).toHaveLength(0);
-  const timer = page.getByRole("timer", { name: "组间休息剩余时间" });
+  const timer = entry.getByRole("timer", { name: "组间休息剩余时间" });
   await expect(timer).toHaveCount(0);
   await page.getByRole("button", { name: "完成一组", exact: true }).click();
   await expect(page.getByLabel("次数", { exact: true })).toHaveValue("8");
@@ -51,10 +59,13 @@ test("手机宽度下沿用历史并单击完成，下一组预填且不自动�
   await expect(timer).toHaveCount(0);
   expect(saved).toHaveLength(1);
 
-  await page.getByLabel("重量 kg", { exact: true }).fill("62.5");
+  await entry.getByRole("button", { name: "沿用上组" }).click();
+  await expect(entry.getByLabel("次数", { exact: true })).toHaveValue("10");
+  await plus.click();
+  expect(saved).toHaveLength(1);
   await page.getByRole("button", { name: "完成一组", exact: true }).click();
   await expect.poll(() => saved.length).toBe(2);
-  expect(saved[1]).toMatchObject({ weightKg: 62.5, reps: 8 });
+  expect(saved[1]).toMatchObject({ weightKg: 62.5, reps: 10 });
   await expect(timer).toHaveText("01:30");
 });
 

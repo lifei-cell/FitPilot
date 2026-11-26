@@ -66,12 +66,16 @@ test.describe("移动端弱网与跨设备恢复", () => {
     await expect(page.getByRole("heading", { name: "移动端冲突训练" })).toBeVisible();
     const bar = page.getByRole("progressbar", { name: "计划组数进度" });
     await expect(bar).toHaveAttribute("value", "0");
-    await page.getByLabel("重量 kg", { exact: true }).fill("62.5");
+    await page.getByLabel("重量 kg", { exact: true }).fill("60");
+    await page.getByRole("button", { name: "加重 2.5 kg" }).tap();
     await page.getByLabel("次数", { exact: true }).fill("8");
     await page.getByRole("button", { name: "记录一组", exact: true }).click();
     await expect(page.getByRole("status", { name: "训练同步状态" })).toContainText("1 组待同步");
+    const entry = page.getByRole("region", { name: "卧推 快速记组" });
+    const setStatus = entry.getByRole("status", { name: "卧推 记组状态" });
+    await expect(setStatus).toContainText("62.5 kg × 8 次 · 已存本机，待同步");
     await expect(bar).toHaveAttribute("value", "1");
-    const timer = page.getByRole("timer", { name: "组间休息剩余时间" });
+    const timer = entry.getByRole("timer", { name: "组间休息剩余时间" });
     await expect(timer).toHaveText("01:30");
     await expect(page.getByRole("button", { name: "完成训练", exact: true })).toBeDisabled();
     await expect(page.getByRole("button", { name: "重试同步" })).toBeEnabled();
@@ -82,6 +86,7 @@ test.describe("移动端弱网与跨设备恢复", () => {
     await page.getByRole("button", { name: "重试同步" }).click();
     await expect.poll(() => state.sets.length, { timeout: 20_000 }).toBe(1);
     await expect(page.getByRole("status", { name: "训练同步状态" })).toContainText("训练记录已同步");
+    await expect(setStatus).toContainText("62.5 kg × 8 次 · 已同步");
     expect([...receipts.keys()]).toHaveLength(1);
     await expect(bar).toHaveAttribute("value", "1");
     await expect(timer).toHaveText("00:50");

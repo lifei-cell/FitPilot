@@ -1,0 +1,94 @@
+.quick-set {
+  min-width: 0;
+  max-width: 480px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #191e1b;
+}
+
+.quick-set-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.quick-set-weight,
+.quick-set-submit {
+  grid-column: 1 / -1;
+}
+
+.quick-set-weight-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+  margin-bottom: 4px;
+}
+
+.quick-set-weight-controls {
+  display: grid;
+  grid-template-columns: minmax(44px, 1fr) minmax(0, 2fr) minmax(44px, 1fr);
+  gap: 6px;
+}
+
+.quick-set-form label {
+  display: block;
+  min-width: 0;
+  color: #d4dcd6;
+  font-size: 13px;
+}
+
+.quick-set-form input,
+.quick-set-form button,
+.quick-set .workout-rest-actions button {
+  min-height: 44px;
+}
+
+.quick-set-form input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid #465149;
+  border-radius: 4px;
+  background: #0d1110;
+  color: inherit;
+  font-size: 16px;
+}
+
+.quick-set-weight-controls input {
+  text-align: center;
+}
+
+.quick-set-weight-controls button {
+  justify-content: center;
+  padding-inline: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.quick-set-form button {
+  touch-action: manipulation;
+}
+
+.quick-set-reference {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.quick-set small.quick-set-reference {
+  display: block;
+  margin: 6px 0 0;
+}
+
+.quick-set-status {
+  margin: 6px 0 0;
+  color: #d4dcd6;
+  font-size: 13px;
+}
+
+.quick-set-status:empty {
+  margin: 0;
+}

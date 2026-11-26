@@ -797,19 +797,6 @@ a {
   border: 1px solid #303633;
   font-size: 11px;
 }
-.inline-set-form {
-  display: flex;
-  gap: 7px;
-  flex-wrap: wrap;
-}
-.inline-set-form input {
-  width: 110px;
-  border: 1px solid #303633;
-  background: #0d1110;
-  color: #fff;
-  padding: 9px;
-  border-radius: 4px;
-}
 .day-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -1277,14 +1264,11 @@ a {
     flex-direction: row;
     margin-top: 18px;
   }
-  .inline-set-form input {
-    width: calc(33.33% - 5px);
-  }
-  .inline-set-form button {
-    width: 100%;
-  }
   .exercise-live {
-    grid-template-columns: 40px 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .exercise-index {
+    display: none;
   }
   .table-list > div {
     grid-template-columns: 1fr auto;

@@ -184,7 +184,7 @@ export function WorkoutsPage() {
           <div className="exercise-stack">
             {items.map(({ exercise, completed, target }, index) => (
               <article className="exercise-live" key={exercise.id}>
-                <div className="exercise-index">
+                <div className="exercise-index" aria-hidden="true">
                   {String(index + 1).padStart(2, "0")}
                 </div>
                 <div className="exercise-main">
@@ -200,6 +200,32 @@ export function WorkoutsPage() {
                     {exercise.targetRepsMax ?? "—"} 次 · RPE{" "}
                     {exercise.targetRpe ?? "—"}
                   </p>
+                  <QuickSetForm workoutId={workout.id} exercise={exercise}
+                    busy={recording || finish.isPending || updateSet.isPending || deleteSet.isPending}
+                    restTimer={rest?.workoutId === workout.id && rest.exerciseId === exercise.id && (
+                      <WorkoutRestTimer
+                        durationSeconds={rest.durationSeconds}
+                        endsAt={rest.endsAt}
+                        onReset={() => setRest({
+                          ...rest,
+                          endsAt: Date.now() + rest.durationSeconds * 1000,
+                        })}
+                        onDismiss={() => setRest(null)}
+                      />
+                    )}
+                    onSave={async (payload, idempotencyKey) => {
+                      setRecording(true);
+                      try {
+                        await recovery.saveSet(workout.id, exercise.id, payload, idempotencyKey);
+                        const duration = exercise.restSeconds ?? 0;
+                        setRest(duration > 0 ? {
+                          workoutId: workout.id,
+                          exerciseId: exercise.id,
+                          durationSeconds: duration,
+                          endsAt: Date.now() + duration * 1000,
+                        } : null);
+                      } finally { setRecording(false); }
+                    }} />
                   <WorkoutExerciseGuide
                     exercise={exercise}
                     expanded={openGuideId === exercise.id}
@@ -238,32 +264,6 @@ export function WorkoutsPage() {
                       />
                     ))}
                   </div>
-                  <QuickSetForm workoutId={workout.id} exercise={exercise}
-                    busy={recording || finish.isPending || updateSet.isPending || deleteSet.isPending}
-                    onSave={async (payload, idempotencyKey) => {
-                      setRecording(true);
-                      try {
-                        await recovery.saveSet(workout.id, exercise.id, payload, idempotencyKey);
-                        const duration = exercise.restSeconds ?? 0;
-                        setRest(duration > 0 ? {
-                          workoutId: workout.id,
-                          exerciseId: exercise.id,
-                          durationSeconds: duration,
-                          endsAt: Date.now() + duration * 1000,
-                        } : null);
-                      } finally { setRecording(false); }
-                    }} />
-                  {rest?.workoutId === workout.id && rest.exerciseId === exercise.id && (
-                    <WorkoutRestTimer
-                      durationSeconds={rest.durationSeconds}
-                      endsAt={rest.endsAt}
-                      onReset={() => setRest({
-                        ...rest,
-                        endsAt: Date.now() + rest.durationSeconds * 1000,
-                      })}
-                      onDismiss={() => setRest(null)}
-                    />
-                  )}
                 </div>
               </article>
             ))}

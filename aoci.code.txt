@@ -836,7 +836,7 @@ hosting.json[FV3T]: F:声明 Web 托管项目当前没有 D1 或 R2 绑定 | R:-
 ===/<repository>/web/src/===
 App.tsx[EU5T]: F:依认证状态显示登录页或应用壳，按路径懒加载主要业务页面 | R:code:web/src/auth/AuthContext.tsx,code:web/src/components/AppShell.tsx | A:App | S:-
 main.tsx[EU5T]: F:挂载 React、查询客户端及认证上下文，并在生产注册离线壳 Worker | R:code:web/vite.config.ts,code:web/src/App.tsx | A:- | S:-
-styles.css[FU4L]: F:定义全局主题、导航、概览及各页面组件的响应式样式 | R:code:web/src/main.tsx,code:web/src/pages/DashboardPage.tsx | A:.dashboard-workout-actions | S:概览开练操作区在装饰数字上方并可换行
+styles.css[FU4L]: F:定义全局主题、导航、概览以及训练动作等页面区域的响应式样式 | R:code:web/src/main.tsx,code:web/src/pages/DashboardPage.tsx,code:web/src/pages/WorkoutsPage.tsx | A:.dashboard-workout-actions,.exercise-live | S:概览操作区位于装饰数字上方。窄屏隐藏训练动作的装饰序号以腾出记组宽度
 vite-env.d.ts[FV2T]: F:向 TypeScript 提供 Vite 客户端及 import.meta.env 声明 | R:- | A:- | S:-
 
 ===/<repository>/web/src/api/===
@@ -876,7 +876,7 @@ planPresets.ts[DU5S]: F:定义内置训练安排并根据有效动作目录构�
 activePlanQuery.ts[IB5T]: F:供概览和训练执行页共用活动训练计划的读取与缓存键 | R:code:web/src/api/client.ts,code:src/main/java/com/fitpilot/plan/application/TrainingPlanService.java | A:activePlanQuery | S:仅 HTTP 404 且业务码为 30001 表示没有活动计划，其余失败交给页面处理
 
 ===/<repository>/web/src/features/workout/===
-QuickSetForm.tsx[EU6T]: F:读取上次正式组预填记组表单，并按动作保存和恢复本机输入 | R:code:web/src/features/workout/workoutQueries.ts,code:web/src/features/workout/workoutRecoveryStore.ts | A:QuickSetForm | S:预填须显式提交才记组，同一提交正文沿用尝试 UUID
+QuickSetForm.tsx[EU6S]: F:在动作记组区显示历史参考、重量步进、沿用上组、组同步状态及休息计时 | R:code:web/src/features/workout/workoutQueries.ts,code:web/src/features/workout/workoutRecoveryStore.ts,code:web/src/features/workout/quick-set-form.css | A:QuickSetForm | S:快捷输入只改本机草稿，沿用上组只复制重量与次数，同一提交正文沿用尝试 UUID。按最新正式组的本地操作标记显示待同步
 WorkoutFeedbackForm.tsx[EU4T]: F:采集完成训练时的疲劳、疼痛和备注，支持跳过 | R:- | A:WorkoutFeedbackForm | S:-
 WorkoutSetEditor.tsx[EU5S]: F:编辑已记录组的重量、次数、强度及标记，提供删除二次确认 | R:- | A:WorkoutSetEditor | S:-
 syncWorkoutQueue.ts[AR7T]: F:串行补交训练组，回读服务端事实后确认本地操作 | R:code:web/src/features/workout/workoutRecoveryStore.ts | A:syncWorkoutQueue | S:业务冲突按训练暂停以保持组顺序；自动跳过已暂停训练，手动失败后本轮跳过；回读只更新同训练快照
@@ -895,6 +895,7 @@ workoutProgress.ts[DB5T]: F:确定完成的正式组并计算每个动作、整�
 WorkoutCompletionPanel.tsx[EU6S]: F:显示本次训练用时、组数、同动作最重正式组对比及个人纪录状态，并提供下次训练入口 | R:code:web/src/features/workout/workoutQueries.ts,code:web/src/features/workout/workoutProgress.ts,code:src/main/java/com/fitpilot/workout/controller/WorkoutController.java | A:WorkoutCompletionPanel | S:以完成响应的训练快照统计。最重组重量相同时取次数多的一组。个人纪录待处理时有限轮询并允许手动刷新
 workout-completion.css[FU4T]: F:为练后小结的指标、同动作对比和操作区提供窄屏自适应布局 | R:code:web/src/features/workout/WorkoutCompletionPanel.tsx | A:.workout-completion | S:-
 workoutQueries.ts[IB5T]: F:封装开练请求、计划最近完成日和上次正式组查询，并按计划顺序选择下一练 | R:code:src/main/java/com/fitpilot/workout/controller/WorkoutController.java | A:startWorkout,workoutPlanProgressQuery,nextPlanDay,previousSetsQuery | S:最近完成日失效或已到计划末尾时从第一练开始。计划进度随训练历史键失效
+quick-set-form.css[FU4T]: F:布局快速记组区的重量步进、次数和 RPE、提交入口、状态与计时控件 | R:code:web/src/features/workout/QuickSetForm.tsx | A:.quick-set,.quick-set-form | S:记组输入、提交和计时操作保留至少 44 像素触控高度
 
 ===/<repository>/web/src/pages/===
 AuthPage.tsx[EU4S]: F:展示注册和登录表单，提交认证并反馈忙碌和错误状态 | R:code:web/src/auth/AuthContext.tsx | A:AuthPage | S:-
@@ -905,7 +906,7 @@ NotificationsPage.tsx[EU4T]: F:展示通知列表及未读状态，支持逐项�
 PlansPage.tsx[EU5S]: F:展示用户计划，编排预设套用、手动新建、详情、激活及活动计划开练入口 | R:code:web/src/features/plan/PlanBuilder.tsx,code:web/src/features/plan/PlanDetailPanel.tsx,code:web/src/features/plan/PlanPresetPicker.tsx,code:web/src/features/plan/activePlanQuery.ts | A:PlansPage | S:套用只初始化表单，明确保存才创建草稿；保存期间阻止切换构建器或查看详情
 ProfilePage.tsx[EU5M]: F:加载并保存用户资料和训练偏好，记录体测及显示最近数据 | R:- | A:ProfilePage | S:-
 ProgressPage.tsx[EU4S]: F:用图表呈现体重和动作负重、估算最大重量的进步趋势 | R:- | A:ProgressPage | S:-
-WorkoutsPage.tsx[EU7M]: F:编排训练日选择、教学、记组、进度计时、离线同步、终态反馈及练后小结和历史 | R:code:web/src/features/workout/useWorkoutRecovery.ts,code:web/src/features/workout/QuickSetForm.tsx,code:web/src/features/workout/WorkoutCompletionPanel.tsx,code:web/src/features/workout/WorkoutHistoryPanel.tsx | A:WorkoutsPage | S:进度含待同步组，本机记组触发休息，补传不重开。反馈绑定训练 ID，完成后使用服务端响应展示小结。写入使历史及计划进度查询失效，旧训练的本机冲突记录可继续导出
+WorkoutsPage.tsx[EU7M]: F:编排训练选择、动作记组和教学、组编辑、同步、反馈、练后小结及历史 | R:code:web/src/features/workout/useWorkoutRecovery.ts,code:web/src/features/workout/QuickSetForm.tsx,code:web/src/features/workout/WorkoutRestTimer.tsx,code:web/src/features/workout/WorkoutCompletionPanel.tsx | A:WorkoutsPage | S:将计时置于对应动作记组区，本机保存后开始计时，补传不重开。进度包含待同步组。反馈绑定训练 ID，完成后用服务端响应展示小结。写入使历史和计划进度失效，旧训练的本机冲突可导出
 
 ===/<repository>/web/src/test/===
 render.tsx[TQ3T]: F:以统一查询配置和 Provider 挂载测试组件并返回客户端 | R:- | A:renderWithQueryClient,createTestQueryClient | S:-

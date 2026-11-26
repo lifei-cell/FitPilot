@@ -90,7 +90,7 @@ test("手机上查看练后小结并从首页开始下一练", async ({ page }) 
   await page.getByPlaceholder("次数").fill("5");
   await page.getByPlaceholder("RPE").fill("8");
   await page.getByRole("button", { name: "记录一组" }).click();
-  await expect(page.getByText("80 kg")).toBeVisible();
+  await expect(page.getByRole("status", { name: "杠铃卧推 记组状态" })).toContainText("80 kg × 5 次 · 已同步");
   await page.getByRole("button", { name: "完成训练" }).click();
   await page.getByRole("button", { name: "提交并完成" }).click();
   await expect(page.getByText("训练已记录")).toBeVisible();

@@ -47,6 +47,27 @@ describe("QuickSetForm", () => {
     expect(save.mock.calls[0]).toEqual(save.mock.calls[1]);
   });
 
+  it("stores shortcut edits as a draft without submitting and clamps reductions at zero", async () => {
+    sessionStorage.setItem("fitpilot_access", "header.eyJzdWIiOiI5OSJ9.signature");
+    mockHistory([{ ...previous, weightKg: 1.25 }]);
+    const save = vi.fn().mockResolvedValue(undefined);
+    const form = <QuickSetForm workoutId={7} exercise={exercise} busy={false} onSave={save} />;
+    const view = renderWithQueryClient(form);
+    await screen.findByText(/沿用上次第 1/);
+    await userEvent.click(screen.getByRole("button", { name: "减重 2.5 kg" }));
+    expect(screen.getByLabelText("重量 kg")).toHaveValue(0);
+    expect(screen.getByRole("button", { name: "减重 2.5 kg" })).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: "加重 2.5 kg" }));
+    expect(save).not.toHaveBeenCalled();
+    view.unmount();
+
+    renderWithQueryClient(form);
+    expect(screen.getByLabelText("重量 kg")).toHaveValue(2.5);
+    expect(screen.getByLabelText("次数")).toHaveValue(10);
+    await userEvent.click(screen.getByRole("button", { name: /完成一组|记录一组/ }));
+    expect(save).toHaveBeenCalledWith({ weightKg: 2.5, reps: 10, isWarmup: false, isFailure: false }, expect.any(String));
+  });
+
   it("supports manual zero-weight sets without manufacturing RPE and blocks duplicate clicks", async () => {
     mockHistory([]);
     let resolve!: () => void;
