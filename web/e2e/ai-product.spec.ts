@@ -58,19 +58,22 @@ test("两个浏览器上下文恢复同一 Agent 会话并反馈引用", async (
 
 test("完成 Workout 时提交反馈并显示调整入口", async ({ page }) => {
   let completionBody: { feedback?: { fatigueScore: number; painScore: number; notes?: string } } | undefined;
+  const workout = { id: 7, name: "下肢训练", startedAt: "2026-09-01T07:00:00", exercises: [] };
   await authenticated(page);
   await page.route("**/api/v1/**", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
     const ok = (data: unknown) => route.fulfill({ json: { code: 0, message: "success", data } });
-    if (url.pathname === "/api/v1/workouts/active/current") return ok({ id: 7, name: "下肢训练", status: "IN_PROGRESS",
-      startedAt: "2026-09-01T07:00:00", exercises: [] });
+    if (url.pathname === "/api/v1/workouts/active/current") return completionBody
+      ? route.fulfill({ status: 404, json: { code: 40001, message: "no active workout" } })
+      : ok({ ...workout, status: "IN_PROGRESS" });
     if (url.pathname === "/api/v1/training-plans/active/current") return ok({ id: 1, name: "力量计划", days: [] });
     if (url.pathname === "/api/v1/workouts") return ok({ items: [], total: 0, page: 1, size: 10, pages: 0 });
     if (url.pathname === "/api/v1/workouts/7/complete") {
       completionBody = request.postDataJSON() as typeof completionBody;
-      return ok({ workoutId: 7, durationSeconds: 3600, personalRecords: [] });
+      return ok({ workout: { ...workout, status: "COMPLETED", durationSeconds: 3600 }, newPersonalRecords: 0 });
     }
+    if (url.pathname === "/api/v1/workouts/7/personal-record-summary") return ok({ status: "READY", count: 0 });
     return route.fulfill({ status: 404, json: { code: 404, message: "unmocked", data: null } });
   });
 

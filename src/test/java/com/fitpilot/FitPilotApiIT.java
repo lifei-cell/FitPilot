@@ -178,6 +178,9 @@ class FitPilotApiIT {
         JsonNode workout = json.readTree(firstWorkout.getResponse().getContentAsByteArray());
         long workoutId = workout.path("data").path("id").asLong();
         long workoutExerciseId = workout.path("data").path("exercises").get(0).path("id").asLong();
+        mvc.perform(get("/api/v1/workouts/plan-progress").param("trainingPlanId", Long.toString(planId))
+                        .header("Authorization", bearer(token)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.lastCompletedDayId").doesNotExist());
         JsonNode createdSet = call(post("/api/v1/workouts/{workoutId}/exercises/{exerciseId}/sets", workoutId, workoutExerciseId)
                 .header("Authorization", bearer(token)).contentType("application/json")
                 .content("{\"weightKg\":80,\"reps\":5,\"rpe\":8,\"isWarmup\":false}"), 201);
@@ -196,6 +199,12 @@ class FitPilotApiIT {
                 .header("Authorization", bearer(token)), 200);
         assertThat(completed.path("data").path("workout").path("status").asText()).isEqualTo("COMPLETED");
         assertThat(completed.path("data").path("newPersonalRecords").asInt()).isZero();
+        mvc.perform(get("/api/v1/workouts/plan-progress").param("trainingPlanId", Long.toString(planId))
+                        .header("Authorization", bearer(token)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.lastCompletedDayId").value(dayId));
+        mvc.perform(get("/api/v1/workouts/{id}/personal-record-summary", workoutId).header("Authorization", bearer(token)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("PENDING"))
+                .andExpect(jsonPath("$.data.count").doesNotExist());
         JsonNode repeated = call(post("/api/v1/workouts/{id}/complete", workoutId)
                 .header("Authorization", bearer(token)), 200);
         assertThat(repeated.path("data").path("newPersonalRecords").asInt()).isZero();
@@ -223,6 +232,11 @@ class FitPilotApiIT {
         String otherToken = login("other_user");
         mvc.perform(get("/api/v1/workouts/{id}", workoutId).header("Authorization", bearer(otherToken)))
                 .andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/workouts/{id}/personal-record-summary", workoutId).header("Authorization", bearer(otherToken)))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/workouts/plan-progress").param("trainingPlanId", Long.toString(planId))
+                        .header("Authorization", bearer(otherToken)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.lastCompletedDayId").doesNotExist());
         mvc.perform(put("/api/v1/workouts/{id}/feedback", workoutId).header("Authorization", bearer(otherToken))
                 .contentType("application/json").content("{\"fatigueScore\":3,\"painScore\":0}"))
                 .andExpect(status().isNotFound());

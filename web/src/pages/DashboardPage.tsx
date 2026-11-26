@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowUpRight,
   CalendarDays,
@@ -6,9 +6,11 @@ import {
   Dumbbell,
   Trophy,
 } from "lucide-react";
-import { api } from "../api/client";
+import { api, ApiError } from "../api/client";
 import type { Workout } from "../api/types";
+import { navigate } from "../components/AppShell";
 import { activePlanQuery } from "../features/plan/activePlanQuery";
+import { nextPlanDay, startWorkout, workoutPlanProgressQuery } from "../features/workout/workoutQueries";
 
 type Overview = {
   workoutsThisWeek: number;
@@ -17,6 +19,7 @@ type Overview = {
   personalRecords: number;
 };
 export function DashboardPage() {
+  const client = useQueryClient();
   const overview = useQuery({
     queryKey: ["overview"],
     queryFn: () => api<Overview>("/analytics/overview"),
@@ -24,9 +27,27 @@ export function DashboardPage() {
   const plan = useQuery(activePlanQuery);
   const workout = useQuery({
     queryKey: ["active-workout"],
-    queryFn: () => api<Workout>("/workouts/active/current"),
+    queryFn: ({ signal }) => api<Workout>("/workouts/active/current", { signal }),
     retry: false,
   });
+  const noActiveWorkout = workout.error instanceof ApiError && workout.error.status === 404 && workout.error.code === 40001;
+  const activePlan = plan.data;
+  const progress = useQuery(workoutPlanProgressQuery(noActiveWorkout ? activePlan?.id : undefined));
+  const recommendation = progress.data && activePlan && nextPlanDay(activePlan.days, progress.data.lastCompletedDayId);
+  const start = useMutation({
+    mutationFn: ({ planId, dayId }: { planId: number; dayId: number }) => startWorkout(planId, dayId),
+    networkMode: "always",
+    onSuccess: (started) => {
+      client.setQueryData(["active-workout"], started);
+      void client.invalidateQueries({ queryKey: ["workout-history"] });
+      navigate("/workouts");
+    },
+    onError: () => {
+      void client.invalidateQueries({ queryKey: ["active-workout"] });
+      void client.invalidateQueries({ queryKey: activePlanQuery.queryKey });
+    },
+  });
+  const currentWorkout = noActiveWorkout ? undefined : workout.data;
   const data = overview.data ?? {
     workoutsThisWeek: 0,
     trainingDurationMinutes: 0,
@@ -77,26 +98,36 @@ export function DashboardPage() {
         <article className="hero-card">
           <p className="eyebrow">NEXT SESSION</p>
           <h2>
-            {workout.data
-              ? "训练正在进行"
-              : (plan.data?.name ?? "训练计划")}
+            {currentWorkout ? "训练正在进行" : recommendation?.name ?? plan.data?.name ?? "训练计划"}
           </h2>
           <p>
-            {workout.data
-              ? `${workout.data.name} · 已加载 ${workout.data.exercises.length} 个动作`
+            {currentWorkout
+              ? `${currentWorkout.name} · 已加载 ${currentWorkout.exercises.length} 个动作`
+              : recommendation
+                ? `第 ${recommendation.dayNumber} 练 · ${recommendation.exercises.length} 个动作`
               : plan.data
                 ? `每周 ${plan.data.daysPerWeek} 练 · ${plan.data.goal}`
                 : "从训练预设开始，或自定义计划。"}
           </p>
-          <a
-            className="primary-button inline"
-            href={
-              workout.data ? "/workouts" : plan.data ? "/workouts" : "/plans"
-            }
-          >
-            {workout.data ? "继续训练" : plan.data ? "选择训练日" : "查看计划"}{" "}
-            <ArrowUpRight size={18} />
-          </a>
+          <div className="action-row dashboard-workout-actions">
+            {recommendation && activePlan && (
+              <button type="button" className="primary-button inline"
+                disabled={start.isPending || workout.isFetching || plan.isFetching || plan.isError}
+                onClick={() => start.mutate({ planId: activePlan.id, dayId: recommendation.id })}>
+                {start.isPending ? "正在开练…" : "开始下一练"}<ArrowUpRight size={18} />
+              </button>
+            )}
+            <a className={recommendation ? "secondary-button" : "primary-button inline"}
+              href={currentWorkout || plan.data ? "/workouts" : "/plans"}
+              onClick={(event) => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                navigate(currentWorkout || plan.data ? "/workouts" : "/plans");
+              }}>
+              {currentWorkout ? "继续训练" : plan.data ? "选择训练日" : "查看计划"}
+            </a>
+          </div>
+          {start.isError && !currentWorkout && <p role="alert">未能开始训练，请联网后重试或手动选择训练日。</p>}
           <div className="hero-number">
             {plan.data?.daysPerWeek ?? "—"}
             <small>DAYS / WEEK</small>

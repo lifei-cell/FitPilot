@@ -4,6 +4,7 @@ import { CheckCircle2, CircleStop, Play } from "lucide-react";
 import { api } from "../api/client";
 import type {
   Workout,
+  WorkoutCompletion,
   WorkoutSetInput,
   WorkoutFeedbackInput,
 } from "../api/types";
@@ -27,8 +28,9 @@ import { WorkoutRestTimer } from "../features/workout/WorkoutRestTimer";
 import { workoutProgress } from "../features/workout/workoutProgress";
 import { WorkoutSetEditor } from "../features/workout/WorkoutSetEditor";
 import { WorkoutFeedbackForm } from "../features/workout/WorkoutFeedbackForm";
+import { WorkoutCompletionPanel } from "../features/workout/WorkoutCompletionPanel";
+import { startWorkout } from "../features/workout/workoutQueries";
 import { activePlanQuery } from "../features/plan/activePlanQuery";
-import { navigate } from "../components/AppShell";
 
 type WorkoutRest = {
   workoutId: number;
@@ -44,10 +46,10 @@ export function WorkoutsPage() {
   const [feedbackWorkoutId, setFeedbackWorkoutId] = useState<number | null>(null);
   const [openGuideId, setOpenGuideId] = useState<number | null>(null);
   const [rest, setRest] = useState<WorkoutRest | null>(null);
-  const [showAdjustmentPrompt, setShowAdjustmentPrompt] = useState(false);
+  const [completedWorkout, setCompletedWorkout] = useState<Workout | null>(null);
   const recovery = useWorkoutRecovery();
   const { active } = recovery;
-  const workout = recovery.isClosed ? undefined : active.data;
+  const workout = recovery.isClosed || active.data?.id === completedWorkout?.id ? undefined : active.data;
   const { items, plannedSets, completedPlannedSets, nextExercise } =
     workoutProgress(workout?.exercises ?? []);
   const plan = useQuery({
@@ -61,14 +63,7 @@ export function WorkoutsPage() {
     void client.invalidateQueries({ queryKey: ["overview"] });
   };
   const start = useMutation({
-    mutationFn: (dayId: number) =>
-      api<Workout>("/workouts", {
-        method: "POST",
-        body: JSON.stringify({
-          trainingPlanId: plan.data!.id,
-          trainingPlanDayId: dayId,
-        }),
-      }),
+    mutationFn: (dayId: number) => startWorkout(plan.data!.id, dayId),
     onSuccess: refresh,
     onError: (e) => setError(e.message),
   });
@@ -81,12 +76,14 @@ export function WorkoutsPage() {
       id: number;
       action: "complete" | "cancel";
       feedback?: WorkoutFeedbackInput;
-    }) => api(`/workouts/${id}/${action}`, { method: "POST", body: feedback ? JSON.stringify({ feedback }) : undefined }),
-    onSuccess: (_, variables) => {
+    }) => api<WorkoutCompletion | Workout>(`/workouts/${id}/${action}`, {
+      method: "POST", body: feedback ? JSON.stringify({ feedback }) : undefined,
+    }),
+    onSuccess: (result, variables) => {
       recovery.finished(variables.id);
       setFeedbackWorkoutId(null);
       setRest(null);
-      if (variables.action === "complete") setShowAdjustmentPrompt(true);
+      setCompletedWorkout("workout" in result ? result.workout : null);
       refresh();
     },
     onError: (e) => setError(e.message),
@@ -272,6 +269,9 @@ export function WorkoutsPage() {
             ))}
           </div>
         </Panel>
+      ) : completedWorkout ? (
+        <WorkoutCompletionPanel key={completedWorkout.id} workout={completedWorkout}
+          onChooseDay={() => setCompletedWorkout(null)} />
       ) : (
         <Panel>
           <SectionTitle title="选择训练日" detail={plan.data?.name} />
@@ -314,7 +314,6 @@ export function WorkoutsPage() {
           )}
         </Panel>
       )}
-      {showAdjustmentPrompt ? <Panel className="adjustment-prompt"><strong>训练已记录</strong><p>积累至少 3 次训练和 2 份反馈后，AI Coach 可根据完成率、RPE、疲劳、容量和 PR 趋势评估计划。</p><button className="primary-button inline" onClick={() => navigate("/coach")}>前往 AI Coach 评估调整</button></Panel> : null}
       <WorkoutHistoryPanel />
     </main>
   );

@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { useRef, useState, type FormEvent } from "react";
-import { accessTokenSubject, api } from "../../api/client";
-import type { WorkoutExercise, WorkoutSet, WorkoutSetInput } from "../../api/types";
+import { accessTokenSubject } from "../../api/client";
+import type { WorkoutExercise, WorkoutSetInput } from "../../api/types";
 
 import { readDraft, saveDraft, clearDraft, type SetDraft } from "./workoutRecoveryStore";
+import { previousSetsQuery } from "./workoutQueries";
 
 type Props = {
   workoutId: number;
@@ -19,12 +20,7 @@ export function QuickSetForm({ workoutId, exercise, busy, onSave }: Props) {
     try { if (owner) readDraft(owner, workoutId, exercise.id); return ""; }
     catch (failure) { return (failure as Error).message; }
   });
-  const previous = useQuery({
-    queryKey: ["previous-sets", workoutId, exercise.id],
-    queryFn: () => api<WorkoutSet[]>(`/workouts/${workoutId}/exercises/${exercise.id}/previous-sets`),
-    retry: false,
-    staleTime: Infinity,
-  });
+  const previous = useQuery(previousSetsQuery(workoutId, exercise.id));
   const working = exercise.sets.filter((set) => !set.isWarmup);
   const source = previous.data?.[working.length];
   // Beyond the previous session's length, repeat the most recent current working set.

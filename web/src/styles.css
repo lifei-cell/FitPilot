@@ -411,6 +411,11 @@ a {
 .hero-card {
   background: linear-gradient(115deg, #151a18 0 63%, #202b21);
 }
+.dashboard-workout-actions {
+  position: relative;
+  z-index: 1;
+  flex-wrap: wrap;
+}
 .hero-card h2 {
   font: 800 42px "Barlow Condensed";
   text-transform: uppercase;
@@ -767,9 +772,6 @@ a {
   background: #0d1110;
   color: #fff;
   padding: 10px;
-}
-.adjustment-prompt {
-  margin-bottom: 20px;
 }
 .exercise-index {
   font: 700 30px "Barlow Condensed";

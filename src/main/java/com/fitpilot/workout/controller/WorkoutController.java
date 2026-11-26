@@ -11,6 +11,7 @@ import com.fitpilot.workout.dto.WorkoutDtos;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Positive;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -47,6 +48,18 @@ public class WorkoutController {
     @GetMapping("/active/current")
     ApiResponse<WorkoutDtos.WorkoutView> active(Authentication auth) {
         return ApiResponse.success(service.active(CurrentUser.id(auth)));
+    }
+
+    @GetMapping("/plan-progress")
+    ApiResponse<WorkoutDtos.PlanProgressView> planProgress(@RequestParam @Positive long trainingPlanId,
+                                                            Authentication auth) {
+        return ApiResponse.success(service.planProgress(CurrentUser.id(auth), trainingPlanId));
+    }
+
+    @GetMapping("/{id}/personal-record-summary")
+    ApiResponse<WorkoutDtos.PersonalRecordSummary> personalRecordSummary(@PathVariable long id,
+                                                                          Authentication auth) {
+        return ApiResponse.success(service.personalRecordSummary(CurrentUser.id(auth), id));
     }
 
     @GetMapping

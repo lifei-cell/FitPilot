@@ -192,10 +192,16 @@ describe("WorkoutsPage", () => {
     let startedWith: unknown;
     let addedSet: WorkoutSetInput | undefined;
     let completedWith: unknown;
+    let recordsReady = false;
     server.use(
       http.get("/api/v1/workouts/7", () => HttpResponse.json({ code: 0, data: workout })),
       http.get("/api/v1/workouts/:id/exercises/:exerciseId/previous-sets", () =>
-        HttpResponse.json({ code: 0, message: "success", data: [] })),
+        HttpResponse.json({ code: 0, message: "success", data: workout ? [] : [{
+          id: 601, setNumber: 1, weightKg: 75, reps: 6, isWarmup: false, completedAt: "2026-09-01T08:05:00Z",
+        }] })),
+      http.get("/api/v1/workouts/7/personal-record-summary", () => HttpResponse.json({
+        code: 0, data: recordsReady ? { status: "READY", count: 0 } : { status: "PENDING" },
+      })),
       http.get("/api/v1/workouts/active/current", () => workout
         ? HttpResponse.json({ code: 0, message: "success", data: workout })
         : HttpResponse.json({ code: 30002, message: "no active workout", data: null }, { status: 404 })),
@@ -212,13 +218,14 @@ describe("WorkoutsPage", () => {
       }),
       http.post("/api/v1/workouts/7/exercises/71/sets", async ({ request }) => {
         addedSet = await request.json() as WorkoutSetInput;
-        workout!.exercises[0].sets = [{ id: 701, setNumber: 1, ...addedSet }];
+        workout!.exercises[0].sets = [{ id: 701, setNumber: 1, ...addedSet, completedAt: "2026-09-02T08:05:00Z" }];
         return HttpResponse.json({ code: 0, message: "success", data: workout!.exercises[0].sets[0] });
       }),
       http.post("/api/v1/workouts/7/complete", async ({ request }) => {
         completedWith = await request.json();
+        const completedWorkout = { ...workout!, status: "COMPLETED", durationSeconds: 635 };
         workout = null;
-        return HttpResponse.json({ code: 0, message: "success", data: { workoutId: 7 } });
+        return HttpResponse.json({ code: 0, message: "success", data: { workout: completedWorkout, newPersonalRecords: 0 } });
       }),
     );
     const user = userEvent.setup();
@@ -243,6 +250,16 @@ describe("WorkoutsPage", () => {
       feedback: { fatigueScore: 5, painScore: 0 },
     }));
     expect(await screen.findByText("训练已记录")).toBeInTheDocument();
+    expect(screen.getByText("10 分 35 秒")).toBeInTheDocument();
+    expect(screen.getByText("1 组", { exact: true })).toBeInTheDocument();
+    expect(screen.getByText("计划内 1 / 4 组")).toBeInTheDocument();
+    expect(screen.getByText("本次 80 kg × 5 次")).toBeInTheDocument();
+    expect(await screen.findByText("上次 75 kg × 6 次")).toBeInTheDocument();
+    expect(screen.getByText("统计中")).toBeInTheDocument();
+    expect(screen.queryByText("0 项")).not.toBeInTheDocument();
+    recordsReady = true;
+    await user.click(await screen.findByRole("button", { name: "刷新纪录" }));
+    expect(await screen.findByText("0 项")).toBeInTheDocument();
   });
 
   it("syncs and completes the active workout while retaining another workout's conflict", async () => {
@@ -266,6 +283,7 @@ describe("WorkoutsPage", () => {
         : HttpResponse.json({ code: 40001, message: "no active workout" }, { status: 404 })),
       http.get("/api/v1/workouts/7", () => HttpResponse.json({ code: 0, data: current })),
       http.get("/api/v1/workouts/7/exercises/71/previous-sets", () => HttpResponse.json({ code: 0, data: [] })),
+      http.get("/api/v1/workouts/7/personal-record-summary", () => HttpResponse.json({ code: 0, data: { status: "PENDING" } })),
       http.get("/api/v1/workouts", () => HttpResponse.json({ code: 0, data: { items: [] } })),
       http.get("/api/v1/training-plans/active/current", () => HttpResponse.json({ code: 0, data: plan })),
       http.post("/api/v1/workouts/6/exercises/61/sets", ({ request }) => {
@@ -279,8 +297,9 @@ describe("WorkoutsPage", () => {
         return HttpResponse.json({ code: 0, data: set });
       }),
       http.post("/api/v1/workouts/7/complete", () => {
+        const completed = { ...current!, status: "COMPLETED" };
         current = null;
-        return HttpResponse.json({ code: 0, data: { workoutId: 7 } });
+        return HttpResponse.json({ code: 0, data: { workout: completed, newPersonalRecords: 0 } });
       }),
     );
     const user = userEvent.setup();

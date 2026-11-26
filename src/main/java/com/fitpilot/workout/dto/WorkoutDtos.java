@@ -29,6 +29,9 @@ public final class WorkoutDtos {
     public record WorkoutSummary(long id, String name, String status, LocalDateTime startedAt,
                                  LocalDateTime completedAt, Integer durationSeconds) {}
     public record CompleteView(WorkoutView workout, int newPersonalRecords) {}
+    public record PlanProgressView(Long lastCompletedDayId) {}
+    public enum PersonalRecordStatus { PENDING, READY, UNAVAILABLE }
+    public record PersonalRecordSummary(PersonalRecordStatus status, Integer count) {}
     public record FeedbackRequest(@NotNull @Min(1) @Max(10) Integer fatigueScore,
                                   @NotNull @Min(0) @Max(10) Integer painScore,
                                   @Size(max = 1000) String notes) {}

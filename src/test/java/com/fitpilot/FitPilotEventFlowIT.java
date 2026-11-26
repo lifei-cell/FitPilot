@@ -101,6 +101,11 @@ class FitPilotEventFlowIT {
             assertThat(count("SELECT COUNT(*) FROM outbox_event WHERE status='PENDING'")).isZero();
         });
 
+        JsonNode recordSummary = call(get("/api/v1/workouts/{id}/personal-record-summary", workoutId)
+                .header("Authorization", bearer(token)), 200).path("data");
+        assertThat(recordSummary.path("status").asText()).isEqualTo("READY");
+        assertThat(recordSummary.path("count").asInt()).isEqualTo(4);
+
         JsonNode overview = call(get("/api/v1/analytics/overview").header("Authorization", bearer(token)), 200);
         assertThat(overview.path("data").path("trainingVolume").decimalValue()).isEqualByComparingTo("400.00");
         JsonNode notifications = call(get("/api/v1/notifications").header("Authorization", bearer(token)), 200);

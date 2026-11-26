@@ -1,4 +1,8 @@
-import type { WorkoutExercise } from "../../api/types";
+import type { WorkoutExercise, WorkoutSet } from "../../api/types";
+
+export function isCompletedWorkingSet(set: WorkoutSet) {
+  return !set.isWarmup && set.reps > 0 && Boolean(set.completedAt);
+}
 
 export function workoutProgress(exercises: WorkoutExercise[]) {
   let plannedSets = 0;
@@ -6,9 +10,7 @@ export function workoutProgress(exercises: WorkoutExercise[]) {
   let nextExercise: WorkoutExercise | undefined;
 
   const items = exercises.map((exercise) => {
-    const completed = exercise.sets.filter(
-      (set) => !set.isWarmup && set.reps > 0 && Boolean(set.completedAt),
-    ).length;
+    const completed = exercise.sets.filter(isCompletedWorkingSet).length;
     const target = exercise.targetSets ?? 0;
 
     if (target > 0) {

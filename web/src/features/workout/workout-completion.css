@@ -1,0 +1,66 @@
+.workout-completion {
+  display: grid;
+  gap: 16px;
+  overflow-wrap: anywhere;
+}
+
+.workout-completion h2,
+.workout-completion h3,
+.workout-completion header p,
+.workout-completion-metrics,
+.workout-completion-metrics dd {
+  margin: 0;
+}
+
+.workout-completion header p,
+.workout-completion-note,
+.workout-completion-metrics dt {
+  color: var(--muted);
+}
+
+.workout-completion-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+  gap: 10px;
+}
+
+.workout-completion-metrics > div {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.workout-completion-metrics dt,
+.workout-completion-note {
+  font-size: 13px;
+}
+
+.workout-completion-metrics dd:first-of-type {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.workout-completion-exercises {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.workout-completion-exercises li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+
+.workout-completion-exercises strong {
+  flex: 1 1 130px;
+}
+
+.workout-completion-actions {
+  flex-wrap: wrap;
+}

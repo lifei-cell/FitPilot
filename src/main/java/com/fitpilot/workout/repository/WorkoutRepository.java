@@ -58,6 +58,20 @@ public class WorkoutRepository {
         return Optional.ofNullable(workouts.selectOne(new QueryWrapper<Workout>()
                 .eq("user_id", userId).eq("status", "IN_PROGRESS").last("LIMIT 1")));
     }
+    public Optional<Workout> findLatestCompletedForPlan(long userId, long planId) {
+        return Optional.ofNullable(workouts.selectOne(new QueryWrapper<Workout>()
+                .eq("user_id", userId).eq("training_plan_id", planId).eq("status", "COMPLETED")
+                .isNotNull("completed_at").orderByDesc("completed_at", "id").last("LIMIT 1")));
+    }
+    /** A receipt is visible only after the personal-record projection transaction commits. */
+    public Optional<Boolean> personalRecordProjection(long workoutId, String consumer) {
+        return jdbc.queryForList("""
+                SELECT p.event_id IS NOT NULL
+                FROM outbox_event e LEFT JOIN processed_event p ON p.event_id=e.event_id AND p.consumer=?
+                WHERE e.aggregate_type='Workout' AND e.event_type='WorkoutCompletedEvent' AND e.aggregate_id=?
+                ORDER BY (p.event_id IS NOT NULL) DESC LIMIT 1
+                """, Boolean.class, consumer, Long.toString(workoutId)).stream().findFirst();
+    }
     public Optional<WorkoutExercise> findExercise(long workoutId, long exerciseId) {
         return Optional.ofNullable(exercises.selectOne(new QueryWrapper<WorkoutExercise>()
                 .eq("id", exerciseId).eq("workout_id", workoutId)));

@@ -155,6 +155,10 @@ export type Workout = {
   durationSeconds?: number;
   exercises: WorkoutExercise[];
 };
+export type WorkoutCompletion = { workout: Workout; newPersonalRecords: number };
+export type WorkoutPersonalRecordSummary =
+  | { status: "PENDING" | "UNAVAILABLE" }
+  | { status: "READY"; count: number };
 export type WorkoutSummary = Pick<
   Workout,
   "id" | "name" | "status" | "startedAt" | "completedAt" | "durationSeconds"

@@ -12,6 +12,7 @@ import com.fitpilot.pr.application.PersonalRecordService;
 import com.fitpilot.infrastructure.events.EventOutboxService;
 import com.fitpilot.infrastructure.events.EventPayloads;
 import com.fitpilot.infrastructure.events.EventTypes;
+import com.fitpilot.infrastructure.events.WorkoutCompletedEventHandler;
 import com.fitpilot.workout.domain.Workout;
 import com.fitpilot.workout.domain.WorkoutExercise;
 import com.fitpilot.workout.domain.WorkoutSet;
@@ -136,6 +137,28 @@ public class WorkoutService {
     public WorkoutDtos.WorkoutView active(long userId) {
         Workout workout = repository.findInProgress(userId).orElseThrow(this::workoutNotFound);
         return get(userId, workout.id);
+    }
+
+    public WorkoutDtos.PlanProgressView planProgress(long userId, long planId) {
+        Long dayId = repository.findLatestCompletedForPlan(userId, planId)
+                .map(workout -> workout.trainingPlanDayId).orElse(null);
+        return new WorkoutDtos.PlanProgressView(dayId);
+    }
+
+    public WorkoutDtos.PersonalRecordSummary personalRecordSummary(long userId, long workoutId) {
+        Workout workout = owned(userId, workoutId);
+        if (!"COMPLETED".equals(workout.status)) {
+            return new WorkoutDtos.PersonalRecordSummary(WorkoutDtos.PersonalRecordStatus.UNAVAILABLE, null);
+        }
+        var projection = repository.personalRecordProjection(workoutId, WorkoutCompletedEventHandler.PR_CONSUMER);
+        if (projection.isEmpty()) {
+            return new WorkoutDtos.PersonalRecordSummary(WorkoutDtos.PersonalRecordStatus.UNAVAILABLE, null);
+        }
+        if (!projection.get()) {
+            return new WorkoutDtos.PersonalRecordSummary(WorkoutDtos.PersonalRecordStatus.PENDING, null);
+        }
+        return new WorkoutDtos.PersonalRecordSummary(WorkoutDtos.PersonalRecordStatus.READY,
+                personalRecords.countByWorkout(userId, workoutId));
     }
 
     public List<WorkoutDtos.SetView> previousSets(long userId, long workoutId, long workoutExerciseId) {

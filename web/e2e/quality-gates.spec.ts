@@ -38,10 +38,11 @@ test("过期 Access Token 自动刷新后重放原请求", async ({ page }) => {
   expect(freshRequests).toBe(1);
 });
 
-test("从计划开始 Workout、记录一组并完成训练", async ({ page }) => {
-  let active = false;
+test("手机上查看练后小结并从首页开始下一练", async ({ page }) => {
+  let activeDayId: number | undefined;
   let setBody: Record<string, unknown> | undefined;
   let completionBody: Record<string, unknown> | undefined;
+  await page.setViewportSize({ width: 393, height: 851 });
   await authenticated(page);
   await page.route("**/api/v1/**", async (route) => {
     const request = route.request();
@@ -50,25 +51,36 @@ test("从计划开始 Workout、记录一组并完成训练", async ({ page }) =
     const workout = () => ({ id: 7, name: "上肢力量", status: "IN_PROGRESS", startedAt: "2026-09-02T08:00:00Z",
       exercises: [{ id: 71, exerciseId: 101, exerciseName: "杠铃卧推", sequence: 1,
         targetSets: 4, targetRepsMin: 5, targetRepsMax: 8, targetRpe: 8,
-        sets: setBody ? [{ id: 701, setNumber: 1, ...setBody }] : [] }] });
+        sets: setBody ? [{ id: 701, setNumber: 1, ...setBody, completedAt: "2026-09-02T08:10:00Z" }] : [] }] });
     if (path === "/api/v1/workouts/7") return ok(workout());
     if (path === "/api/v1/workouts/active/current") {
-      return active ? ok(workout()) : route.fulfill({ status: 404, json: { code: 30002, message: "no active workout", data: null } });
+      if (activeDayId === 11) return ok(workout());
+      if (activeDayId === 12) return ok({ ...workout(), id: 8, name: "下肢力量", exercises: [] });
+      return route.fulfill({ status: 404, json: { code: 40001, message: "no active workout", data: null } });
     }
-    if (path === "/api/v1/training-plans/active/current") return ok({ id: 1, name: "力量计划", days: [{
-      id: 11, dayNumber: 1, name: "上肢力量", exercises: [{ id: 21 }],
-    }] });
+    if (path === "/api/v1/training-plans/active/current") return ok({ id: 1, name: "力量计划", daysPerWeek: 2, days: [
+      { id: 11, dayNumber: 1, name: "上肢力量", exercises: [{ id: 21 }] },
+      { id: 12, dayNumber: 2, name: "下肢力量", exercises: [{ id: 22 }] },
+    ] });
+    if (path === "/api/v1/workouts/plan-progress") return ok({ lastCompletedDayId: completionBody ? 11 : undefined });
+    if (path === "/api/v1/analytics/overview") return ok({ workoutsThisWeek: 1, personalRecords: 1,
+      trainingDurationMinutes: 20, trainingVolume: 400 });
     if (path === "/api/v1/workouts" && request.method() === "GET") return ok({ items: [], total: 0, page: 1, size: 10, pages: 0 });
-    if (path === "/api/v1/workouts" && request.method() === "POST") { active = true; return ok(workout()); }
+    if (path === "/api/v1/workouts" && request.method() === "POST") {
+      activeDayId = request.postDataJSON().trainingPlanDayId;
+      return ok(activeDayId === 11 ? workout() : { ...workout(), id: 8, name: "下肢力量", exercises: [] });
+    }
     if (path === "/api/v1/workouts/7/exercises/71/sets") {
       setBody = request.postDataJSON() as Record<string, unknown>;
       return ok({ id: 701, setNumber: 1, ...setBody });
     }
     if (path === "/api/v1/workouts/7/complete") {
       completionBody = request.postDataJSON() as Record<string, unknown>;
-      active = false;
-      return ok({ workoutId: 7 });
+      activeDayId = undefined;
+      return ok({ workout: { ...workout(), status: "COMPLETED", durationSeconds: 1200 }, newPersonalRecords: 0 });
     }
+    if (path.endsWith("/previous-sets")) return ok([]);
+    if (path === "/api/v1/workouts/7/personal-record-summary") return ok({ status: "READY", count: 1 });
     return route.fulfill({ status: 404, json: { code: 404, message: "unmocked", data: null } });
   });
 
@@ -82,9 +94,19 @@ test("从计划开始 Workout、记录一组并完成训练", async ({ page }) =
   await page.getByRole("button", { name: "完成训练" }).click();
   await page.getByRole("button", { name: "提交并完成" }).click();
   await expect(page.getByText("训练已记录")).toBeVisible();
+  await expect(page.getByText("20 分 0 秒")).toBeVisible();
+  await expect(page.getByText("计划内 1 / 4 组")).toBeVisible();
+  await expect(page.getByText("1 项", { exact: true })).toBeVisible();
 
   expect(setBody).toMatchObject({ weightKg: 80, reps: 5, rpe: 8 });
   expect(completionBody).toEqual({ feedback: { fatigueScore: 5, painScore: 0 } });
+
+  await page.getByRole("button", { name: "回首页查看下一练" }).click();
+  await expect(page.getByRole("heading", { name: "下肢力量" })).toBeVisible();
+  await page.getByRole("button", { name: "开始下一练" }).click();
+  await expect(page.getByRole("heading", { name: "训练执行" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "下肢力量" })).toBeVisible();
+  expect(activeDayId).toBe(12);
 });
 
 test("Agent 确认令牌过期后禁止重放", async ({ page }) => {
