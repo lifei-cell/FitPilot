@@ -38,6 +38,68 @@ test("过期 Access Token 自动刷新后重放原请求", async ({ page }) => {
   expect(freshRequests).toBe(1);
 });
 
+test("手机首页筛选并预览预设，开练请求失败后沿用原操作键", async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 851 });
+  await authenticated(page);
+  let started = false;
+  const attempts: { key: string; body: string | null }[] = [];
+  const workout = { id: 7, name: "推撑与核心", status: "IN_PROGRESS", startedAt: "2026-09-02T08:00:00Z",
+    exercises: [{ id: 71, exerciseId: 1, exerciseName: "俯卧撑", sequence: 1, targetSets: 2, sets: [] }] };
+  await page.route("**/api/v1/**", async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    const ok = (data: unknown) => route.fulfill({ json: { code: 0, message: "success", data } });
+    const notFound = (code: number) => route.fulfill({ status: 404, json: { code, message: "not found" } });
+    if (path === "/api/v1/training-plans/active/current") return notFound(30001);
+    if (path === "/api/v1/workouts/active/current") return started ? ok(workout) : notFound(40001);
+    if (path === "/api/v1/analytics/overview") return ok({
+      workoutsThisWeek: 0, trainingDurationMinutes: 0, trainingVolume: 0, personalRecords: 0,
+    });
+    if (path === "/api/v1/exercises") return ok({ pages: 1, items: [
+      { id: 1, name: "俯卧撑", englishName: "Push Up" }, { id: 2, name: "登山跑", englishName: "Mountain Climber" },
+      { id: 3, name: "转体", englishName: "Russian Twist" }, { id: 4, name: "开合跳", englishName: "Jumping Jack" },
+    ] });
+    if (path === "/api/v1/workouts/first-session") {
+      attempts.push({ key: request.headers()["idempotency-key"], body: request.postData() });
+      if (attempts.length === 1) return route.abort("connectionreset");
+      started = true;
+      return ok(workout);
+    }
+    if (path === "/api/v1/workouts") return ok({ items: [], total: 0 });
+    if (path.endsWith("/previous-sets")) return ok([]);
+    return notFound(404);
+  });
+
+  await page.goto("/");
+  const panel = page.getByRole("region", { name: "开始第一练" });
+  await panel.getByLabel("可用器械").selectOption("gym");
+  await panel.getByLabel("每周可练次数").selectOption("2");
+  await expect(panel.getByText(/没有符合这组条件/)).toBeVisible();
+  await expect(panel.getByRole("button", { name: "启用并开始第一练" })).toBeDisabled();
+  await panel.getByLabel("可用器械").selectOption("home");
+  const preview = panel.getByRole("region", { name: "首练动作" });
+  await expect(preview.getByText("俯卧撑")).toBeVisible();
+  await expect(preview.getByText("2 组 × 5–10 次")).toBeVisible();
+  await expect(panel.getByRole("link", { name: "手动建计划" })).toHaveAttribute("href", "/plans");
+  expect(attempts).toHaveLength(0);
+
+  const start = panel.getByRole("button", { name: "启用并开始第一练" });
+  await start.click();
+  await expect(panel.getByRole("alert")).toContainText("暂未能确认开练结果");
+  await start.click();
+  await expect(page).toHaveURL(/\/workouts$/);
+  await expect(page.getByRole("heading", { name: "推撑与核心" })).toBeVisible();
+  expect(attempts).toHaveLength(2);
+  expect(attempts[0].key).toBeTruthy();
+  expect(attempts[1]).toEqual(attempts[0]);
+  expect(JSON.parse(attempts[1].body ?? "")).toMatchObject({
+    name: "居家徒手体能",
+    days: [{ dayNumber: 1, name: "推撑与核心", exercises: [
+      { exerciseId: 1, sequence: 1 }, { exerciseId: 2, sequence: 2 }, { exerciseId: 3, sequence: 3 },
+    ] }, { dayNumber: 2, name: "协调与核心" }],
+  });
+});
+
 test("手机上查看练后小结并从首页开始下一练", async ({ page }) => {
   let activeDayId: number | undefined;
   let setBody: Record<string, unknown> | undefined;

@@ -9,6 +9,14 @@ export function startWorkout(trainingPlanId: number, trainingPlanDayId: number) 
   });
 }
 
+export function startFirstWorkout({ body, key }: { body: string; key: string }) {
+  return api<Workout>("/workouts/first-session", {
+    method: "POST",
+    headers: { "Idempotency-Key": key },
+    body,
+  });
+}
+
 export function workoutPlanProgressQuery(planId: number | undefined) {
   return queryOptions({
     queryKey: ["workout-history", "plan-progress", planId],

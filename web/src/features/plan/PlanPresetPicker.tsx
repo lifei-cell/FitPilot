@@ -4,7 +4,7 @@ import { Panel, SectionTitle } from "../../components/PageParts";
 import type { PlanDraft } from "./planBuilderModel";
 import {
   hasPresetExercises,
-  loadPresetExercises,
+  planPresetCatalogQuery,
   planPresets,
   presetToDraft,
 } from "./planPresets";
@@ -15,11 +15,7 @@ export function PlanPresetPicker({
 }: {
   onSelect(draft: PlanDraft): void;
 }) {
-  const catalog = useQuery({
-    queryKey: ["plan-preset-exercises"],
-    queryFn: ({ signal }) => loadPresetExercises(signal),
-    staleTime: 60_000,
-  });
+  const catalog = useQuery(planPresetCatalogQuery);
 
   return (
     <Panel>

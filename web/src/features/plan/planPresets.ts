@@ -1,3 +1,4 @@
+import { queryOptions } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { Exercise, PageResult } from "../../api/types";
 import { newDay, newExercise, type PlanDraft } from "./planBuilderModel";
@@ -14,6 +15,7 @@ type PlanPreset = {
   name: string;
   description: string;
   equipment: string;
+  equipmentGroup: "home" | "gym";
   goal: string;
   durationWeeks: number;
   days: { name: string; exercises: PresetExercise[] }[];
@@ -33,6 +35,7 @@ export const planPresets: PlanPreset[] = [
     name: "新手器械全身",
     description: "从腿举、下拉和绳索动作开始，熟悉健身房的基础器械。训练日之间留一天休息。",
     equipment: "固定器械、绳索",
+    equipmentGroup: "gym",
     goal: "GENERAL_FITNESS",
     durationWeeks: 4,
     days: [
@@ -66,6 +69,7 @@ export const planPresets: PlanPreset[] = [
     name: "居家徒手体能",
     description: "用俯卧撑、登山跑和转体练习基础体能。俯卧撑可从扶墙版本开始。",
     equipment: "无需器械",
+    equipmentGroup: "home",
     goal: "GENERAL_FITNESS",
     durationWeeks: 4,
     days: [
@@ -91,6 +95,7 @@ export const planPresets: PlanPreset[] = [
     name: "上肢／下肢分化",
     description: "上肢和下肢各练两次，可排在周一、周二、周四和周五。",
     equipment: "哑铃、固定器械、绳索",
+    equipmentGroup: "gym",
     goal: "MUSCLE_GAIN",
     durationWeeks: 6,
     days: [
@@ -147,6 +152,12 @@ export async function loadPresetExercises(signal: AbortSignal) {
     page += 1;
   }
 }
+
+export const planPresetCatalogQuery = queryOptions({
+  queryKey: ["plan-preset-exercises"],
+  queryFn: ({ signal }) => loadPresetExercises(signal),
+  staleTime: 60_000,
+});
 
 export function hasPresetExercises(
   preset: PlanPreset,

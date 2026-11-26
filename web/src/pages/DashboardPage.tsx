@@ -6,10 +6,11 @@ import {
   Dumbbell,
   Trophy,
 } from "lucide-react";
-import { api, ApiError } from "../api/client";
+import { accessTokenSubject, api, ApiError } from "../api/client";
 import type { Workout } from "../api/types";
 import { navigate } from "../components/AppShell";
 import { activePlanQuery } from "../features/plan/activePlanQuery";
+import { FirstWorkoutPanel } from "../features/plan/FirstWorkoutPanel";
 import { nextPlanDay, startWorkout, workoutPlanProgressQuery } from "../features/workout/workoutQueries";
 
 type Overview = {
@@ -20,40 +21,55 @@ type Overview = {
 };
 export function DashboardPage() {
   const client = useQueryClient();
+  const owner = accessTokenSubject();
   const overview = useQuery({
     queryKey: ["overview"],
     queryFn: () => api<Overview>("/analytics/overview"),
   });
   const plan = useQuery(activePlanQuery);
   const workout = useQuery({
-    queryKey: ["active-workout"],
-    queryFn: ({ signal }) => api<Workout>("/workouts/active/current", { signal }),
+    queryKey: ["active-workout", "dashboard"],
+    queryFn: async ({ signal }) => {
+      try {
+        return await api<Workout>("/workouts/active/current", { signal });
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 404 && error.code === 40001) return null;
+        throw error;
+      }
+    },
     retry: false,
   });
-  const noActiveWorkout = workout.error instanceof ApiError && workout.error.status === 404 && workout.error.code === 40001;
+  const noActiveWorkout = workout.data === null;
   const activePlan = plan.data;
+  const showFirstWorkout = noActiveWorkout && activePlan === null;
   const progress = useQuery(workoutPlanProgressQuery(noActiveWorkout ? activePlan?.id : undefined));
   const recommendation = progress.data && activePlan && nextPlanDay(activePlan.days, progress.data.lastCompletedDayId);
   const start = useMutation({
     mutationFn: ({ planId, dayId }: { planId: number; dayId: number }) => startWorkout(planId, dayId),
     networkMode: "always",
-    onSuccess: (started) => {
-      client.setQueryData(["active-workout"], started);
-      void client.invalidateQueries({ queryKey: ["workout-history"] });
-      navigate("/workouts");
-    },
-    onError: () => {
-      void client.invalidateQueries({ queryKey: ["active-workout"] });
-      void client.invalidateQueries({ queryKey: activePlanQuery.queryKey });
-    },
+    onSuccess: showStartedWorkout,
+    onError: refreshWorkoutEntry,
   });
-  const currentWorkout = noActiveWorkout ? undefined : workout.data;
+  const currentWorkout = workout.data;
   const data = overview.data ?? {
     workoutsThisWeek: 0,
     trainingDurationMinutes: 0,
     trainingVolume: 0,
     personalRecords: 0,
   };
+
+  function showStartedWorkout(started: Workout) {
+    if (accessTokenSubject() !== owner) return;
+    client.setQueryData(["active-workout"], started);
+    client.setQueryData(["active-workout", "dashboard"], started);
+    void client.invalidateQueries({ queryKey: ["workout-history"] });
+    if (location.pathname === "/") navigate("/workouts");
+  }
+
+  function refreshWorkoutEntry() {
+    void client.invalidateQueries({ queryKey: ["active-workout"] });
+    void client.invalidateQueries({ queryKey: activePlanQuery.queryKey });
+  }
   return (
     <main className="page dashboard">
       <header className="page-header">
@@ -62,12 +78,20 @@ export function DashboardPage() {
           <h1>今天，继续向上。</h1>
           <p className="subtle">用完成的每一组，积累下一次突破。</p>
         </div>
-        <span className="date-chip">
+        {!showFirstWorkout && <span className="date-chip">
           <CalendarDays size={16} />
           本周训练概览
-        </span>
+        </span>}
       </header>
-      <section className="metric-grid">
+      {showFirstWorkout && <FirstWorkoutPanel disabled={workout.isFetching || plan.isFetching}
+        onStarted={(started) => {
+          if (accessTokenSubject() !== owner) return;
+          void client.invalidateQueries({ queryKey: ["plans"] });
+          void client.invalidateQueries({ queryKey: activePlanQuery.queryKey });
+          showStartedWorkout(started);
+        }}
+        onStartError={refreshWorkoutEntry} />}
+      {!showFirstWorkout && <section className="metric-grid">
         <Metric
           icon={<Dumbbell />}
           label="本周训练"
@@ -93,8 +117,8 @@ export function DashboardPage() {
           unit="项"
           accent
         />
-      </section>
-      <section className="dashboard-grid">
+      </section>}
+      {!showFirstWorkout && <section className="dashboard-grid">
         <article className="hero-card">
           <p className="eyebrow">NEXT SESSION</p>
           <h2>
@@ -166,7 +190,7 @@ export function DashboardPage() {
             </ol>
           )}
         </article>
-      </section>
+      </section>}
     </main>
   );
 }

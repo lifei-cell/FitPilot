@@ -8,6 +8,7 @@ import com.fitpilot.common.response.PageResult;
 import com.fitpilot.exercise.application.ExerciseService;
 import com.fitpilot.exercise.dto.ExerciseView;
 import com.fitpilot.plan.application.TrainingPlanService;
+import com.fitpilot.plan.dto.TrainingPlanDtos;
 import com.fitpilot.pr.application.PersonalRecordService;
 import com.fitpilot.infrastructure.events.EventOutboxService;
 import com.fitpilot.infrastructure.events.EventPayloads;
@@ -56,6 +57,25 @@ public class WorkoutService {
     @Transactional
     public WorkoutDtos.WorkoutView create(long userId, WorkoutDtos.CreateRequest request,
                                            IdempotencyRequest idempotency) {
+        return reserveStart(userId, idempotency)
+                .orElseGet(() -> createLocked(userId, request, idempotency));
+    }
+
+    @Transactional
+    public WorkoutDtos.WorkoutView startFirst(long userId, TrainingPlanDtos.CreateRequest request,
+                                             IdempotencyRequest idempotency) {
+        var replay = reserveStart(userId, idempotency);
+        if (replay.isPresent()) return replay.get();
+
+        var draft = plans.create(userId, request);
+        var plan = plans.activateIfNone(userId, draft.id());
+        var firstDay = plan.days().getFirst();
+        String name = firstDay.name() == null || firstDay.name().isBlank() ? plan.name() : firstDay.name();
+        return createLocked(userId, new WorkoutDtos.CreateRequest(plan.id(), firstDay.id(), name, null), idempotency);
+    }
+
+    /** Reserve a workout start for the remainder of the calling transaction. */
+    private Optional<WorkoutDtos.WorkoutView> reserveStart(long userId, IdempotencyRequest idempotency) {
         repository.lockCreationForUser(userId);
         if (idempotency != null) {
             Optional<Workout> existing = repository.findByIdempotencyKey(userId, idempotency.key());
@@ -63,12 +83,17 @@ public class WorkoutService {
                 if (!idempotency.fingerprint().equals(existing.get().requestFingerprint)) {
                     throw idempotencyKeyReused();
                 }
-                return get(userId, existing.get().id);
+                return Optional.of(get(userId, existing.get().id));
             }
         }
         if (repository.findInProgress(userId).isPresent()) {
             throw alreadyInProgress();
         }
+        return Optional.empty();
+    }
+
+    private WorkoutDtos.WorkoutView createLocked(long userId, WorkoutDtos.CreateRequest request,
+                                                 IdempotencyRequest idempotency) {
         TrainingPlanService.WorkoutTemplate template = plans.workoutTemplate(
                 userId, request.trainingPlanId(), request.trainingPlanDayId());
         if (!"ACTIVE".equals(template.status())) {

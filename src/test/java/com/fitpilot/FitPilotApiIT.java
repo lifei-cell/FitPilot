@@ -243,6 +243,51 @@ class FitPilotApiIT {
     }
 
     @Test
+    void firstSessionActivatesAndStartsAtomicallyWithDurableReplay() throws Exception {
+        register("first_session_user");
+        String token = login("first_session_user");
+        String request = """
+                {"name":"Starter Plan","goal":"GENERAL_FITNESS","durationWeeks":4,"days":[
+                  {"dayNumber":2,"name":"Second Day","exercises":[
+                    {"exerciseId":2,"sequence":1,"targetSets":2,"targetRepsMin":8,"targetRepsMax":10}]},
+                  {"dayNumber":1,"name":"First Day","exercises":[
+                    {"exerciseId":1,"sequence":1,"targetSets":3,"targetRepsMin":5,"targetRepsMax":8}]}]}
+                """;
+        String key = UUID.randomUUID().toString();
+        var started = call(post("/api/v1/workouts/first-session").header("Authorization", bearer(token))
+                .header("Idempotency-Key", key).contentType("application/json").content(request), 201).path("data");
+        long workoutId = started.path("id").asLong();
+        long planId = started.path("trainingPlanId").asLong();
+        assertThat(started.path("status").asText()).isEqualTo("IN_PROGRESS");
+        assertThat(started.path("name").asText()).isEqualTo("First Day");
+        assertThat(started.path("exercises").get(0).path("targetSets").asInt()).isEqualTo(3);
+        var plan = call(get("/api/v1/training-plans/active/current").header("Authorization", bearer(token)), 200).path("data");
+        assertThat(plan.path("id").asLong()).isEqualTo(planId);
+        assertThat(started.path("trainingPlanDayId").asLong()).isEqualTo(plan.path("days").get(0).path("id").asLong());
+
+        redis.getConnectionFactory().getConnection().serverCommands().flushDb();
+        var replay = call(post("/api/v1/workouts/first-session").header("Authorization", bearer(token))
+                .header("Idempotency-Key", key).contentType("application/json").content(request), 201).path("data");
+        assertThat(replay).isEqualTo(started);
+        mvc.perform(post("/api/v1/workouts/first-session").header("Authorization", bearer(token))
+                        .header("Idempotency-Key", key).contentType("application/json")
+                        .content(request.replace("Starter Plan", "Different Plan")))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value(50004));
+
+        call(post("/api/v1/workouts/{id}/cancel", workoutId).header("Authorization", bearer(token)), 200);
+        var eventsBefore = jdbc.queryForObject("SELECT COUNT(*) FROM outbox_event", Long.class);
+        mvc.perform(post("/api/v1/workouts/first-session").header("Authorization", bearer(token))
+                        .header("Idempotency-Key", UUID.randomUUID().toString()).contentType("application/json").content(request))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value(30002));
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM outbox_event", Long.class)).isEqualTo(eventsBefore);
+        mvc.perform(get("/api/v1/training-plans").header("Authorization", bearer(token)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(1))
+                .andExpect(jsonPath("$.data.items[0].id").value(planId));
+        mvc.perform(get("/api/v1/workouts").header("Authorization", bearer(token)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(1));
+    }
+
+    @Test
     void webContractsSupportRefreshPlanEditingSingleWorkoutAndNotifications() throws Exception {
         JsonNode user = register("web_contract_user");
         long userId = user.path("data").path("id").asLong();

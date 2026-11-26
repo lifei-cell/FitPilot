@@ -15,6 +15,7 @@ import com.fitpilot.plan.domain.TrainingPlanDay;
 import com.fitpilot.plan.domain.TrainingPlanExercise;
 import com.fitpilot.plan.dto.TrainingPlanDtos;
 import com.fitpilot.plan.repository.TrainingPlanRepository;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -157,6 +158,15 @@ public class TrainingPlanService {
 
     @Transactional
     public TrainingPlanDtos.PlanView activate(long userId, long planId) {
+        return activate(userId, planId, true);
+    }
+
+    @Transactional
+    public TrainingPlanDtos.PlanView activateIfNone(long userId, long planId) {
+        return activate(userId, planId, false);
+    }
+
+    private TrainingPlanDtos.PlanView activate(long userId, long planId, boolean replaceActive) {
         TrainingPlan plan = repository.findOwned(userId, planId).orElseThrow(this::notFound);
         if ("ACTIVE".equals(plan.status)) {
             throw new BusinessException(ErrorCode.TRAINING_PLAN_ALREADY_ACTIVE, "training plan is already active", HttpStatus.CONFLICT);
@@ -165,17 +175,31 @@ public class TrainingPlanService {
             throw new BusinessException(ErrorCode.INVALID_TRAINING_PLAN, "completed plan cannot be activated");
         }
         LocalDateTime now = LocalDateTime.now();
-        repository.archiveActive(userId, now);
+        if (replaceActive) {
+            repository.archiveActive(userId, now);
+        } else if (repository.findActive(userId).isPresent()) {
+            throw activePlanExists();
+        }
         plan.status = "ACTIVE";
         plan.version = plan.version + 1;
         plan.startedAt = now.toLocalDate();
         plan.endedAt = null;
         plan.updatedAt = now;
-        repository.update(plan);
+        try {
+            repository.update(plan);
+        } catch (DuplicateKeyException failure) {
+            if (replaceActive) throw failure;
+            throw activePlanExists();
+        }
         events.append("TrainingPlan", plan.id, EventTypes.TRAINING_PLAN_UPDATED,
                 new EventPayloads.TrainingPlanChanged(plan.id, userId, plan.status, plan.version, now));
         cache.evictAfterCommit("active-plan", String.valueOf(userId));
         return get(userId, planId);
+    }
+
+    private BusinessException activePlanExists() {
+        return new BusinessException(ErrorCode.TRAINING_PLAN_ALREADY_ACTIVE,
+                "an active training plan already exists", HttpStatus.CONFLICT);
     }
 
     public WorkoutTemplate workoutTemplate(long userId, long planId, long dayId) {

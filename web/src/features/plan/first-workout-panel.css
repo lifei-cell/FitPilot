@@ -1,0 +1,83 @@
+.first-workout-panel {
+  display: grid;
+  gap: 16px;
+}
+
+.first-workout-panel h2,
+.first-workout-panel h3,
+.first-workout-panel p,
+.first-workout-preview ul {
+  margin: 0;
+}
+
+.first-workout-filters,
+.first-workout-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 172px), 1fr));
+  gap: 8px;
+}
+
+.first-workout-filters label {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.first-workout-filters select,
+.first-workout-option {
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid #465149;
+  border-radius: 6px;
+  background: #0d1110;
+  color: inherit;
+  font: inherit;
+}
+
+.first-workout-filters select {
+  font-size: 16px;
+}
+
+.first-workout-option {
+  display: grid;
+  gap: 4px;
+  text-align: start;
+}
+
+.first-workout-option[aria-pressed="true"] {
+  border-color: var(--lime);
+}
+
+.first-workout-option:disabled {
+  opacity: 0.65;
+}
+
+.first-workout-option span,
+.first-workout-preview span {
+  color: #aeb9b3;
+  font-size: 13px;
+}
+
+.first-workout-preview ul {
+  padding: 0;
+  list-style: none;
+}
+
+.first-workout-preview li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding-block: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.first-workout-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.first-workout-actions > * {
+  min-height: 44px;
+}

@@ -4,6 +4,7 @@ import com.fitpilot.common.response.ApiResponse;
 import com.fitpilot.common.response.PageResult;
 import com.fitpilot.common.idempotency.IdempotencyRequest;
 import com.fitpilot.common.security.CurrentUser;
+import com.fitpilot.plan.dto.TrainingPlanDtos;
 import com.fitpilot.workout.application.WorkoutService;
 import com.fitpilot.workout.application.RecoverableSetService;
 import com.fitpilot.workout.application.WorkoutFeedbackService;
@@ -38,6 +39,13 @@ public class WorkoutController {
                                                 Authentication auth, HttpServletRequest servletRequest) {
         return ApiResponse.success(service.create(CurrentUser.id(auth), request,
                 IdempotencyRequest.from(servletRequest)));
+    }
+
+    @PostMapping("/first-session")
+    @ResponseStatus(HttpStatus.CREATED)
+    ApiResponse<WorkoutDtos.WorkoutView> firstSession(@Valid @RequestBody TrainingPlanDtos.CreateRequest request,
+                                                      Authentication auth, HttpServletRequest servletRequest) {
+        return ApiResponse.success(service.startFirst(CurrentUser.id(auth), request, IdempotencyRequest.from(servletRequest)));
     }
 
     @GetMapping("/{id}")

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-11-19T00:38:46Z",
-  "updated_at": "2026-11-26T08:56:05Z",
+  "updated_at": "2026-11-26T09:14:56Z",
   "files": {
     ".dockerignore": {
       "role": "index",
@@ -95,9 +95,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "78634415c2de55c2283f61cccab25d87327245c84d7084deb03758f2b013c306",
-      "size": 143835,
-      "normalized_sha256": "78634415c2de55c2283f61cccab25d87327245c84d7084deb03758f2b013c306"
+      "sha256": "ce8a63186e89ae3a5379018e7be8fe05a6b1bb5ef2f5fe0a4ec1f831f122fe07",
+      "size": 145139,
+      "normalized_sha256": "ce8a63186e89ae3a5379018e7be8fe05a6b1bb5ef2f5fe0a4ec1f831f122fe07"
     },
     "aoci.database.txt": {
       "role": "index",
@@ -2129,9 +2129,9 @@
     },
     "src/main/java/com/fitpilot/plan/application/TrainingPlanService.java": {
       "role": "index",
-      "sha256": "971f6f50df990b75c92336584f0f387e3f740839bd93c32206e235ec1da37e58",
-      "size": 12827,
-      "normalized_sha256": "971f6f50df990b75c92336584f0f387e3f740839bd93c32206e235ec1da37e58"
+      "sha256": "68b7c7c44aa27aa8503aa2338ce3165253c08d0b28b98daf096f4fe1a19637df",
+      "size": 13709,
+      "normalized_sha256": "68b7c7c44aa27aa8503aa2338ce3165253c08d0b28b98daf096f4fe1a19637df"
     },
     "src/main/java/com/fitpilot/plan/application/TrainingPlanValidationService.java": {
       "role": "index",
@@ -2489,15 +2489,15 @@
     },
     "src/main/java/com/fitpilot/workout/application/WorkoutService.java": {
       "role": "index",
-      "sha256": "a6c7c2b7d81d1ef0ab7e3bc847f7045c87efe2a4dcb7c5774f9319367c1d74ee",
-      "size": 17363,
-      "normalized_sha256": "72b07bdb0dd322077077107108bbdc4b8e96fef620c55e24095d766ff2a5f920"
+      "sha256": "0f65660d149c051af397268d3709c83b7ea8e063c49e0a24508774364a08f0b6",
+      "size": 18689,
+      "normalized_sha256": "abb43de45d303913bc85c84baced3027101dc2a3e1290c91fccd0976d06de569"
     },
     "src/main/java/com/fitpilot/workout/controller/WorkoutController.java": {
       "role": "index",
-      "sha256": "a0bbfd4117ec6b441fdad022cc7566391f891848402b747e3e3468ed3eb24637",
-      "size": 6711,
-      "normalized_sha256": "a0bbfd4117ec6b441fdad022cc7566391f891848402b747e3e3468ed3eb24637"
+      "sha256": "cf0037d69fa4caa7d1744bc8b75014fb632d6d04cc78472663695549d425bb9c",
+      "size": 7194,
+      "normalized_sha256": "cf0037d69fa4caa7d1744bc8b75014fb632d6d04cc78472663695549d425bb9c"
     },
     "src/main/java/com/fitpilot/workout/domain/Workout.java": {
       "role": "index",
@@ -2735,9 +2735,9 @@
     },
     "src/test/java/com/fitpilot/FitPilotApiIT.java": {
       "role": "index",
-      "sha256": "0cab977783696edc5e3de0e6a0d79b49ad8f7e5c1d4bafeac69ee563ac5342e7",
-      "size": 47245,
-      "normalized_sha256": "7ec5038d6dc43f7c7ba04185674fd1f65df5d597535b8337d1d9ae3497d65d35"
+      "sha256": "4934600696a243c2a3a9e7fed1fb2405b8a81e6f005c3fdf577b17aed7b27a78",
+      "size": 50703,
+      "normalized_sha256": "808993d12f3af9054247f3875908346216a025e34ed8f3673b05ddd48b9fd5a2"
     },
     "src/test/java/com/fitpilot/FitPilotEventFlowIT.java": {
       "role": "index",
@@ -3161,9 +3161,9 @@
     },
     "web/e2e/quality-gates.spec.ts": {
       "role": "observe",
-      "sha256": "2d4f71ae4ec4ca8610e6bff39598c308262f93bc7deaf37d485b2b8322eb9082",
-      "size": 10372,
-      "normalized_sha256": "ebc6a243eaaeced396dbca821fb07404190763536a47be1a72b8218c7e1caaa3"
+      "sha256": "316eb9b21566195d98c4aa65fbe8e10e6ac6175c5dd089130c14ad450108389c",
+      "size": 13979,
+      "normalized_sha256": "2c6849d798693340012969833147a9b3b7605c958618b02145d89ab9d1b76a87"
     },
     "web/e2e/quick-set.spec.ts": {
       "role": "observe",
@@ -3381,6 +3381,12 @@
       "size": 2168,
       "normalized_sha256": "f04a753972fcd81e8f3d7a57365b888e851caa369f69d96e25505544a31db58a"
     },
+    "web/src/features/plan/FirstWorkoutPanel.tsx": {
+      "role": "index",
+      "sha256": "b16f7908dfbf73f2ff3c82df1d68f62170686eacdb99fece3e44c9119d75254c",
+      "size": 5491,
+      "normalized_sha256": "b16f7908dfbf73f2ff3c82df1d68f62170686eacdb99fece3e44c9119d75254c"
+    },
     "web/src/features/plan/PlanBuilder.tsx": {
       "role": "index",
       "sha256": "64c06b49df24a81007f8ba906eda2c5dd904d40f597bb9319bdc5dedfd8978c1",
@@ -3407,15 +3413,21 @@
     },
     "web/src/features/plan/PlanPresetPicker.tsx": {
       "role": "index",
-      "sha256": "5d7c4c9fae8031a49f1077e407c58b716d7ac5dfe55f134a07ffe02f83e2dbc1",
-      "size": 2435,
-      "normalized_sha256": "5d7c4c9fae8031a49f1077e407c58b716d7ac5dfe55f134a07ffe02f83e2dbc1"
+      "sha256": "8da2740c899181f06c607c94d960d2c28085de8a76c0d384b49f442190107b80",
+      "size": 2333,
+      "normalized_sha256": "8da2740c899181f06c607c94d960d2c28085de8a76c0d384b49f442190107b80"
     },
     "web/src/features/plan/activePlanQuery.ts": {
       "role": "index",
       "sha256": "6bfe0fea2d9e8de106e96c3280b531317a1a0f281ca9189e03abeef3a0b26231",
       "size": 624,
       "normalized_sha256": "6bfe0fea2d9e8de106e96c3280b531317a1a0f281ca9189e03abeef3a0b26231"
+    },
+    "web/src/features/plan/first-workout-panel.css": {
+      "role": "index",
+      "sha256": "c02dfaf0263082ff3d5dbe5a042dc2a93ff5b030a366752102e98463af13280c",
+      "size": 1350,
+      "normalized_sha256": "c02dfaf0263082ff3d5dbe5a042dc2a93ff5b030a366752102e98463af13280c"
     },
     "web/src/features/plan/plan-builder.css": {
       "role": "index",
@@ -3449,9 +3461,9 @@
     },
     "web/src/features/plan/planPresets.ts": {
       "role": "index",
-      "sha256": "ef8f5185b3c78849a3b9e215c860eaa807e66177bb8f113735dd785b21268580",
-      "size": 4958,
-      "normalized_sha256": "ef8f5185b3c78849a3b9e215c860eaa807e66177bb8f113735dd785b21268580"
+      "sha256": "c2cf74b01c227c30da88fee6085da625465fa7a5f95c88173ec11a6bb53fda93",
+      "size": 5302,
+      "normalized_sha256": "c2cf74b01c227c30da88fee6085da625465fa7a5f95c88173ec11a6bb53fda93"
     },
     "web/src/features/workout/QuickSetForm.test.tsx": {
       "role": "observe",
@@ -3581,9 +3593,9 @@
     },
     "web/src/features/workout/workoutQueries.ts": {
       "role": "index",
-      "sha256": "401f590dac2ac9aec954d0d64e9a28e0a60bbb2f96494a8665252adf66be180a",
-      "size": 1386,
-      "normalized_sha256": "401f590dac2ac9aec954d0d64e9a28e0a60bbb2f96494a8665252adf66be180a"
+      "sha256": "6ecc5e6a375ec6a29c1d4852a4ece665416ad7f64e5eef693427f538b0a3ecc5",
+      "size": 1599,
+      "normalized_sha256": "6ecc5e6a375ec6a29c1d4852a4ece665416ad7f64e5eef693427f538b0a3ecc5"
     },
     "web/src/features/workout/workoutRecovery.test.ts": {
       "role": "observe",
@@ -3635,9 +3647,9 @@
     },
     "web/src/pages/DashboardPage.tsx": {
       "role": "index",
-      "sha256": "879cd5c40e49acad6818e2b3c39370193c2313af160d318cafe6d627c318430c",
-      "size": 7115,
-      "normalized_sha256": "879cd5c40e49acad6818e2b3c39370193c2313af160d318cafe6d627c318430c"
+      "sha256": "df1fb6afc41318babd41a7dce1b076cbe6ed93e78ba61f2eefcf64121c23ffbd",
+      "size": 8151,
+      "normalized_sha256": "df1fb6afc41318babd41a7dce1b076cbe6ed93e78ba61f2eefcf64121c23ffbd"
     },
     "web/src/pages/ExercisesPage.tsx": {
       "role": "index",
