@@ -310,17 +310,18 @@ TrainingAdjustmentRepository.java[PA7S]: F:读取训练调整证据快照并持�
 TrainingAdjustmentService.java[AA7S]: F:依据训练证据判定调整规则、构造并校验草案和查询历史 | R:code:src/main/java/com/fitpilot/agent/adjustment/TrainingAdjustmentRepository.java,code:src/main/java/com/fitpilot/plan/application/TrainingPlanService.java | A:analyze,context,deterministicPlan,validate,proposal,list | S:前一窗口训练量为零或缺少 PR 回执时暂停进阶。改换动作需有效引用且匹配原主要肌群，近期疼痛达到四分时限制进阶
 
 ===/<repository>/src/main/java/com/fitpilot/agent/application/===
-AgentOrchestrator.java[AA7S]: F:编排单条 Agent 消息的路由、读工具、提议、答复与审计 | R:code:src/main/java/com/fitpilot/agent/application/IntentRouter.java,code:src/main/java/com/fitpilot/agent/application/PlanProposalService.java | A:message | S:拒绝和无需动作分别收尾，写入提议只成为待确认动作
+AgentOrchestrator.java[AA7M]: F:编排 Agent 消息的路由、只读工具、计划提议、答复和审计，并支持单场训练复盘 | R:code:src/main/java/com/fitpilot/agent/application/IntentRouter.java,code:src/main/java/com/fitpilot/agent/application/PlanProposalService.java,code:src/main/java/com/fitpilot/agent/application/WorkoutReviewService.java | A:message | S:检查会话归属。显式复盘先校验所属已完成训练，再固定走只读工作流并记录场次，不进入计划提议；普通写入提议只生成待确认动作
 AgentPlanner.java[DA5T]: F:按中英关键词有序匹配意图并返回确定性工具计划 | R:- | A:decide | S:创建与调整先于泛化的训练计划查看
 AgentToolExecutor.java[AA6T]: F:把固定读工具名分派到当前用户的训练、计划和知识读取服务 | R:- | A:execute | S:无 RAG 服务时返回不可用视图
 AgentWorkflowService.java[AA6S]: F:提供 HTTP 与 MCP 共用的会话、消息、偏好与确认门面 | R:code:src/main/java/com/fitpilot/agent/infrastructure/AgentRepository.java,code:src/main/java/com/fitpilot/agent/memory/AgentSessionStore.java | A:message,history,confirm | S:所有会话读取与修改都以用户和会话校验为前提
 ConfirmationService.java[AA8T]: F:锁定并验证用户待确认动作，重验计划规则，创建草稿并记录执行结果 | R:code:src/main/java/com/fitpilot/agent/application/PendingActionService.java,code:src/main/java/com/fitpilot/agent/application/TrainingAdjustmentWorkflow.java,code:src/main/java/com/fitpilot/agent/application/TrainingPlanGuardrail.java | A:confirm | S:成功时草案、动作终态和审计同事务。仅来源计划变更异常允许提交双方失效状态后返回冲突
-IntentRouter.java[AA6T]: F:记录 Agent 执行起点并用模型决策补充确定性意图回退 | R:code:src/main/java/com/fitpilot/agent/application/AgentPlanner.java,code:src/main/java/com/fitpilot/llm/application/LlmGateway.java | A:begin,decide,recordUsage | S:-
+IntentRouter.java[AA6T]: F:登记 Agent 执行起点、更新文本意图决策并归集模型用量 | R:code:src/main/java/com/fitpilot/agent/application/AgentPlanner.java,code:src/main/java/com/fitpilot/llm/application/LlmGateway.java | A:begin,decide,recordUsage | S:受控流程可用固定决策登记执行，从而跳过模型路由
 PendingActionService.java[AA7S]: F:签发和轮换确认令牌，列出用户待办并授权及推进动作终态 | R:code:src/main/java/com/fitpilot/agent/infrastructure/AgentRepository.java | A:create,list,rotateToken,requireConfirmable,decide | S:只持久化令牌哈希。确认使用归属行锁和常量时间比较，终态更新丢失待确认状态时返回冲突
 PlanProposalService.java[AA7M]: F:为创建与调整生成计划提议，经安全校验后交给待确认流程 | R:code:src/main/java/com/fitpilot/agent/application/TrainingPlanGuardrail.java,code:src/main/java/com/fitpilot/agent/application/TrainingAdjustmentWorkflow.java,code:src/main/java/com/fitpilot/exercise/application/ExerciseService.java | A:prepare | S:创建时将至多 50 条有效动作置于模型上下文前部。调整预检查避免重复调用，并发冲突在事务外转为待确认提示
 ToolExecutionService.java[AA6T]: F:执行与审计 Agent/MCP 读工具调用，跳过工作流中的写意图 | R:code:src/main/java/com/fitpilot/agent/application/AgentToolExecutor.java | A:executeReadTools,executeMcp | S:-
 TrainingPlanGuardrail.java[DA7T]: F:把计划请求字段约束和 Agent 的周期、频次及训练容量限制用于草案与确认 | R:code:src/main/java/com/fitpilot/plan/application/TrainingPlanValidationService.java,code:src/main/java/com/fitpilot/plan/dto/TrainingPlanDtos.java | A:validate | S:模型和持久化提议绕过控制器校验，需先验证 DTO 再访问嵌套动作。周正式组容量上限 120
 TrainingAdjustmentWorkflow.java[AA8S]: F:事务化创建调整提议与待确认动作，协调拒绝、确认和过期替换 | R:code:src/main/java/com/fitpilot/agent/adjustment/TrainingAdjustmentRepository.java,code:src/main/java/com/fitpilot/agent/application/PendingActionService.java,code:src/main/java/com/fitpilot/agent/application/ConfirmationService.java,code:src/main/java/com/fitpilot/plan/application/TrainingPlanService.java | A:create,reject,confirm,AlreadyPending | S:提议和动作连同待确认审计一起写入，唯一冲突回滚。先锁用户动作再决定提议，确认必须匹配同一条待确认关联且来源仍是当前活动版本
+WorkoutReviewService.java[AA6T]: F:从选定已完成训练提取正式组、动作处方和最重组证据，并生成无模型时的复盘答复 | R:code:src/main/java/com/fitpilot/workout/application/WorkoutService.java,code:src/main/java/com/fitpilot/workout/dto/WorkoutDtos.java | A:load | S:复用按账户归属读取，排除热身和未完成组。总体统计覆盖全部动作，明细最多十二项；证据不含私人备注或操作号
 
 ===/<repository>/src/main/java/com/fitpilot/agent/config/===
 AgentProperties.java[FC4T]: F:绑定 Agent 功能开关、会话缓存、确认令牌与归档保留配置 | R:- | A:fitpilot.agent | S:-
@@ -332,7 +333,7 @@ McpController.java[EA6T]: F:以 MCP 方法头和 JSON-RPC 封装发布工具、�
 TrainingAdjustmentController.java[EA5T]: F:用认证用户查询调整历史和明细，并调用事务工作流拒绝调整 | R:code:src/main/java/com/fitpilot/agent/adjustment/TrainingAdjustmentService.java,code:src/main/java/com/fitpilot/agent/application/TrainingAdjustmentWorkflow.java | A:/api/v1/agent/plan-adjustments | S:-
 
 ===/<repository>/src/main/java/com/fitpilot/agent/dto/===
-AgentDtos.java[CA5T]: F:定义 Agent 会话、历史游标、工具结果、确认令牌与 MCP 请求形状 | R:- | A:MessageRequest,MessageView,PendingActionView | S:-
+AgentDtos.java[CA5T]: F:定义 Agent 会话、消息、训练复盘关联、历史游标、确认令牌与 MCP 请求形状 | R:code:src/main/java/com/fitpilot/agent/application/AgentOrchestrator.java | A:MessageRequest,MessageView,PendingActionView | S:消息可附正数训练ID；缺省维持普通消息流程
 
 ===/<repository>/src/main/java/com/fitpilot/agent/infrastructure/===
 AgentRepository.java[PA7M]: F:持久化 Agent 会话、消息、审计、偏好和待确认动作，并执行会话留存移除 | R:code:src/main/resources/db/migration/V13__add_training_feedback_and_adjustments.sql | A:ownsSession,messageHistory,pendingActions,rotatePendingToken,lockPending,decidePending | S:动作终态仅从同用户待确认态更新。调整动作列表和换令牌均要求同用户待确认提议，避免恢复历史孤立动作
@@ -701,7 +702,7 @@ token_bucket.lua[KP6T]: F:在 Redis 原子计算补充、扣减、过期并返�
 
 ===/<repository>/src/test/java/com/fitpilot/===
 FitPilotAgentProductMetricsIT.java[TO5M]: F:以数据库构造用户、建议、执行与结果样本，验收运维响应和 Gauge | R:code:src/main/java/com/fitpilot/agent/product/AgentProductMetricsService.java | A:- | S:-
-FitPilotApiIT.java[TG7L]: F:用真实 PostgreSQL 和 Redis 验证核心接口、鉴权缓存、Agent 确认、评测、首练和训练恢复 | R:code:src/main/java/com/fitpilot/workout/controller/WorkoutController.java,code:src/main/java/com/fitpilot/workout/application/RecoverableSetService.java,code:src/main/java/com/fitpilot/agent/application/TrainingAdjustmentWorkflow.java | A:firstSessionActivatesAndStartsAtomicallyWithDurableReplay | S:模拟来源隔离认证限流。首练清除 Redis 后核对数据库重放和异体拒绝，已有活动计划时核对草案和事件均回滚；组回执可在缓存丢失、删除和完成后重放
+FitPilotApiIT.java[TG7L]: F:用真实 PostgreSQL 和 Redis 验证核心接口、鉴权缓存、Agent 确认与单场复盘、评测、首练和训练恢复 | R:code:src/main/java/com/fitpilot/workout/controller/WorkoutController.java,code:src/main/java/com/fitpilot/workout/application/RecoverableSetService.java,code:src/main/java/com/fitpilot/agent/application/AgentOrchestrator.java | A:firstSessionActivatesAndStartsAtomicallyWithDurableReplay,reviewsOnlyTheSelectedCompletedWorkoutWithoutProposingChanges | S:隔离认证限流来源。清 Redis 核对首练回放与回滚及组回执重放。复盘核对选定场次、归属与终态限制，且无待确认动作
 FitPilotEventFlowIT.java[TM6S]: F:用真实 Kafka、Redis 和 PostgreSQL 验证训练完成事件、纪录统计接口和投影幂等 | R:code:src/main/java/com/fitpilot/infrastructure/events/WorkoutCompletedEventHandler.java | A:relaysWorkoutAndProjectsPrAnalyticsAndNotificationsIdempotently | S:接口断言等待真实消费完成后读取 READY 计数，再重投事件核对纪录与通知不重复
 FitPilotLlmFlowIT.java[TA5T]: F:用回环模型桩验证主备切换、规则降级和审计落库 | R:code:src/main/java/com/fitpilot/llm/infrastructure/OpenAiCompatibleClient.java | A:- | S:-
 FitPilotRagFlowIT.java[TA7M]: F:用真实 PostgreSQL 和 Elasticsearch 验证双路检索、评测语料隔离及版本恢复 | R:code:src/main/java/com/fitpilot/rag/infrastructure/KnowledgeRepository.java,code:src/main/java/com/fitpilot/rag/infrastructure/ElasticsearchKnowledgeIndex.java | A:- | S:三个范围共享外部 ID 和类别，验证无类别查询及反馈过滤。重放旧领取并清理无范围旧分块。验证手动重建和指定文档删除栅栏前先等后台删除队列清空
@@ -857,6 +858,8 @@ CitationFeedback.tsx[EU4T]: F:呈现检索答案与引用反馈操作及已提�
 ConversationSidebar.tsx[EU4T]: F:展示 Agent 会话列表与创建、选择、重命名、归档和删除操作 | R:- | A:ConversationSidebar | S:-
 PendingPlanCard.tsx[EU6S]: F:预览待确认训练计划及动作名称、警告和确认倒计时 | R:code:web/src/api/client.ts | A:PendingPlanCard | S:过期时停止计时并通知上层，确认交给父级
 pending-plan-card.css[FU3S]: F:定义草案确认卡的布局、警告与过期样式，适配窄屏 | R:code:web/src/features/agent/PendingPlanCard.tsx | A:- | S:-
+workout-review.css[FU3T]: F:定义教练复盘附件与消息标签样式，为触控操作保留高度 | R:code:web/src/pages/CoachPage.tsx | A:.coach-workout-review,.coach-review-label | S:-
+workoutReview.ts[AU5T]: F:从教练页面地址读取训练关联并查询完成训练预览，提供复盘问题模板 | R:code:web/src/api/client.ts,code:web/src/pages/CoachPage.tsx | A:useWorkoutReview,workoutReviewQuestion | S:同路径地址变化也更新关联。查询按账户和训练ID隔离，仅匹配所属已完成训练可作为发送上下文
 
 ===/<repository>/web/src/features/agent/storage/===
 pendingActionStorage.ts[PU4T]: F:按用户在会话存储中缓存和清理待确认动作 | R:- | A:loadPendingAction,storePendingAction,clearPendingAction | S:-
@@ -894,7 +897,7 @@ workout-rest-timer.css[FU3T]: F:定义组间计时的状态、数字排版和窄
 WorkoutProgressSummary.tsx[EU5T]: F:显示计划组数进度，并将焦点和视口定位到首个待练动作 | R:code:web/src/features/workout/workout-progress.css,code:web/src/features/workout/workoutProgress.ts | A:WorkoutProgressSummary,workoutExerciseHeadingId | S:没有正数计划组数时不展示总进度
 workout-progress.css[FU3T]: F:定义计划进度条及动作组数布局，为定位后的标题预留滚动偏移 | R:code:web/src/features/workout/WorkoutProgressSummary.tsx | A:- | S:-
 workoutProgress.ts[DB5T]: F:确定完成的正式组并计算每个动作、整场计划及下一待练动作的进度 | R:code:web/src/features/workout/workoutRecoveryStore.ts | A:isCompletedWorkingSet,workoutProgress | S:完成组须有完成时间且次数为正，热身组排除。总完成度按各动作目标封顶，无目标动作只计自身组数
-WorkoutCompletionPanel.tsx[EU6S]: F:显示本次训练用时、组数、同动作最重正式组对比及个人纪录状态，并提供下次训练入口 | R:code:web/src/features/workout/workoutQueries.ts,code:web/src/features/workout/workoutProgress.ts,code:src/main/java/com/fitpilot/workout/controller/WorkoutController.java | A:WorkoutCompletionPanel | S:以完成响应的训练快照统计。最重组重量相同时取次数多的一组。个人纪录待处理时有限轮询并允许手动刷新
+WorkoutCompletionPanel.tsx[EU6S]: F:显示训练用时、组数、同动作最重正式组对比及个人纪录状态，提供下一练和本场复盘入口 | R:code:web/src/features/workout/workoutQueries.ts,code:web/src/features/workout/workoutProgress.ts,code:web/src/features/agent/workoutReview.ts | A:WorkoutCompletionPanel | S:以完成响应的训练快照统计。最重组同重量取次数多的一组；个人纪录待处理时有限轮询。复盘链接只携带训练ID
 workout-completion.css[FU4T]: F:为练后小结的指标、同动作对比和操作区提供窄屏自适应布局 | R:code:web/src/features/workout/WorkoutCompletionPanel.tsx | A:.workout-completion | S:-
 workoutQueries.ts[IB5T]: F:封装普通开练、首练、计划进度、上次正式组及指定场次冲突详情，按计划顺序计算下一练 | R:code:src/main/java/com/fitpilot/workout/controller/WorkoutController.java | A:startWorkout,startFirstWorkout,workoutPlanProgressQuery,nextPlanDay,previousSetsQuery,workoutConflictQuery | S:首练原样提交调用方正文和幂等键。最近完成日失效或已到末尾时回第一练，计划进度随历史失效。冲突详情按账户和训练ID缓存并核验返回归属
 quick-set-form.css[FU4T]: F:布局快速记组区的重量步进、次数和 RPE、提交入口、状态与计时控件 | R:code:web/src/features/workout/QuickSetForm.tsx | A:.quick-set,.quick-set-form | S:记组输入、提交和计时操作保留至少 44 像素触控高度
@@ -903,7 +906,7 @@ workout-sync-conflict.css[FU3T]: F:定义同步冲突卡、组清单与窄屏自
 
 ===/<repository>/web/src/pages/===
 AuthPage.tsx[EU4S]: F:展示注册和登录表单，提交认证并反馈忙碌和错误状态 | R:code:web/src/auth/AuthContext.tsx | A:AuthPage | S:-
-CoachPage.tsx[EU7M]: F:管理 AI 教练会话、历史分页、消息、确认草案、计划调整和引用反馈 | R:code:web/src/features/agent/PendingPlanCard.tsx,code:web/src/features/agent/storage/sessionStorage.ts | A:CoachPage | S:恢复待执行动作时向服务端重新申请确认令牌
+CoachPage.tsx[EU7M]: F:管理教练会话与历史、消息、单场复盘关联、草案确认、计划调整和引用反馈 | R:code:web/src/features/agent/workoutReview.ts,code:web/src/features/agent/PendingPlanCard.tsx,code:web/src/features/agent/storage/sessionStorage.ts | A:CoachPage | S:预览复盘不自动发送，关联不可用时阻止发送，移除后恢复普通咨询。历史复盘标签取消息元数据；恢复待执行动作重新申请确认令牌
 DashboardPage.tsx[EU5M]: F:根据活动训练和计划显示首次开练、继续训练或下一练入口，同时提供手动选择和周训练概览 | R:code:web/src/features/plan/FirstWorkoutPanel.tsx,code:web/src/features/plan/activePlanQuery.ts,code:web/src/features/workout/workoutQueries.ts | A:DashboardPage | S:须确认无活动计划且无活动训练才显示首练，训练不存在只接受 404 与业务码 40001。有效用户开练成功后填充活动训练缓存，下一练按计划内顺序
 ExercisesPage.tsx[EU4S]: F:搜索动作目录并显示选定动作的文字要点与配套媒体 | R:code:web/src/features/exercise/ExerciseMediaPanel.tsx | A:ExercisesPage | S:窄屏选择动作后聚焦并滚动到详情，切换动作以记录 ID 重置媒体组件
 NotificationsPage.tsx[EU4T]: F:展示通知列表及未读状态，支持逐项和批量已读 | R:- | A:NotificationsPage | S:-

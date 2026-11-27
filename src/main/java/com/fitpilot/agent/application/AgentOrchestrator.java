@@ -23,6 +23,9 @@ import java.util.UUID;
 
 @Service
 public class AgentOrchestrator {
+    private static final String WORKOUT_REVIEW_TOOL = "get_workout_review";
+    private static final LlmModels.WorkflowDecision WORKOUT_REVIEW =
+            new LlmModels.WorkflowDecision("REVIEW_WORKOUT", List.of(WORKOUT_REVIEW_TOOL));
     private final IntentRouter intentRouter;
     private final ToolExecutionService toolExecution;
     private final PlanProposalService proposals;
@@ -32,11 +35,13 @@ public class AgentOrchestrator {
     private final LlmGateway llm;
     private final FitPilotMetrics metrics;
     private final ObservationRegistry observations;
+    private final WorkoutReviewService workoutReviews;
 
     public AgentOrchestrator(IntentRouter intentRouter, ToolExecutionService toolExecution,
                              PlanProposalService proposals, PendingActionService pendingActions,
                              AgentRepository repository, AgentSessionStore sessions,
-                             LlmGateway llm, FitPilotMetrics metrics, ObservationRegistry observations) {
+                             LlmGateway llm, FitPilotMetrics metrics, ObservationRegistry observations,
+                             WorkoutReviewService workoutReviews) {
         this.intentRouter = intentRouter;
         this.toolExecution = toolExecution;
         this.proposals = proposals;
@@ -46,6 +51,7 @@ public class AgentOrchestrator {
         this.llm = llm;
         this.metrics = metrics;
         this.observations = observations;
+        this.workoutReviews = workoutReviews;
     }
 
     @Observed(name = "fitpilot.agent.workflow")
@@ -53,6 +59,7 @@ public class AgentOrchestrator {
         requireOwnedSession(userId, sessionId);
         long started = System.nanoTime();
         observeUser(userId);
+        if (request.reviewWorkoutId() != null) return reviewWorkout(userId, sessionId, request, started);
         IntentRouter.RoutingContext routing = intentRouter.begin(userId, sessionId, request.message());
         UUID executionId = routing.executionId();
         sessions.append(sessionId, "user", request.message(), "COMPLETED", executionId, Map.of());
@@ -64,6 +71,30 @@ public class AgentOrchestrator {
                     executionId, userId, request.message(), decision.tools());
             return completeWorkflow(userId, sessionId, request, executionId,
                     started, decision, decisionResult, results);
+        } catch (RuntimeException failure) {
+            fail(executionId, sessionId, started);
+            throw failure;
+        }
+    }
+
+    private AgentDtos.MessageView reviewWorkout(long userId, UUID sessionId, AgentDtos.MessageRequest request, long started) {
+        long readStarted = System.nanoTime();
+        var review = workoutReviews.load(userId, request.reviewWorkoutId());
+        long readElapsed = elapsed(readStarted);
+        UUID executionId = intentRouter.begin(userId, sessionId, WORKOUT_REVIEW).executionId();
+        try {
+            sessions.append(sessionId, "user", request.message(), "COMPLETED", executionId,
+                    Map.of("reviewWorkoutId", review.workoutId(), "reviewWorkoutName", review.name()));
+            repository.toolCall(executionId, WORKOUT_REVIEW_TOOL, Map.of("workoutId", review.workoutId()),
+                    review, "SUCCEEDED", readElapsed);
+            metrics.tool(WORKOUT_REVIEW_TOOL, "SUCCEEDED", readElapsed);
+            Map<String, Object> evidence = Map.of(WORKOUT_REVIEW_TOOL, review);
+            var answer = llm.answer(executionId, request.message(), evidence, review.fallbackAnswer());
+            intentRouter.recordUsage(executionId, answer);
+            appendAssistant(sessionId, executionId, answer.value(), evidence);
+            finishExecution(executionId, "SUCCEEDED", answer.degraded(), started, 0);
+            return view(executionId, WORKOUT_REVIEW, answer.value(), null,
+                    answer.model(), answer.degraded(), answer.promptVersion(), evidence);
         } catch (RuntimeException failure) {
             fail(executionId, sessionId, started);
             throw failure;
@@ -96,8 +127,7 @@ public class AgentOrchestrator {
         boolean degraded = proposal.degraded() || answerResult.degraded();
         appendAssistant(sessionId, executionId, answerResult.value(), results);
         String status = pending == null ? "SUCCEEDED" : "AWAITING_CONFIRMATION";
-        repository.finishExecution(executionId, status, elapsed(started), proposal.violations());
-        metrics.agent(status, degraded, elapsed(started), proposal.violations());
+        finishExecution(executionId, status, degraded, started, proposal.violations());
         return view(executionId, decision, answerResult.value(), pending,
                 answerResult.model(), degraded, answerResult.promptVersion(), results);
     }
@@ -181,6 +211,12 @@ public class AgentOrchestrator {
         repository.finishExecution(executionId, "FAILED", elapsed(started), 0);
         sessions.append(sessionId, "assistant", "本次响应失败，请稍后重试。", "ERROR", executionId, Map.of());
         metrics.agent("FAILED", true, elapsed(started), 0);
+    }
+
+    private void finishExecution(UUID executionId, String status, boolean degraded, long started, int violations) {
+        long duration = elapsed(started);
+        repository.finishExecution(executionId, status, duration, violations);
+        metrics.agent(status, degraded, duration, violations);
     }
 
     private long elapsed(long started) {

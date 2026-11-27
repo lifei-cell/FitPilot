@@ -1,0 +1,23 @@
+.coach-workout-review {
+  display: grid;
+  gap: 8px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.coach-workout-review p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.coach-workout-review button {
+  min-height: 44px;
+}
+
+.chat-message.user .coach-review-label {
+  margin: 0 0 4px;
+  color: #334217;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}

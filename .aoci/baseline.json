@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-11-19T00:38:46Z",
-  "updated_at": "2026-11-27T00:44:18Z",
+  "updated_at": "2026-11-27T01:03:50Z",
   "files": {
     ".dockerignore": {
       "role": "index",
@@ -95,9 +95,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "a2e4c8bb440e09979d5c389769287984067bd799877a0b488494fa9553fb3feb",
-      "size": 146029,
-      "normalized_sha256": "a2e4c8bb440e09979d5c389769287984067bd799877a0b488494fa9553fb3feb"
+      "sha256": "231df10f1082c81d5fe885b12c760a6b3de1ee885728f33b6c332ebe654f1015",
+      "size": 147637,
+      "normalized_sha256": "231df10f1082c81d5fe885b12c760a6b3de1ee885728f33b6c332ebe654f1015"
     },
     "aoci.database.txt": {
       "role": "index",
@@ -1367,9 +1367,9 @@
     },
     "src/main/java/com/fitpilot/agent/application/AgentOrchestrator.java": {
       "role": "index",
-      "sha256": "edcc5fa66054fe9986f05c09109fa499d1b632d03ab17606dabdb3a5c720d586",
-      "size": 10292,
-      "normalized_sha256": "edcc5fa66054fe9986f05c09109fa499d1b632d03ab17606dabdb3a5c720d586"
+      "sha256": "75966295adbc71e80f4abaf7a1d1009351489b625f2684fc1f9ed54b3822fcfc",
+      "size": 12570,
+      "normalized_sha256": "75966295adbc71e80f4abaf7a1d1009351489b625f2684fc1f9ed54b3822fcfc"
     },
     "src/main/java/com/fitpilot/agent/application/AgentPlanner.java": {
       "role": "index",
@@ -1397,9 +1397,9 @@
     },
     "src/main/java/com/fitpilot/agent/application/IntentRouter.java": {
       "role": "index",
-      "sha256": "df513df29b044d4a5e88f6a487c13f8999bd3662d28403970a8a8e59fd4ecdd8",
-      "size": 1826,
-      "normalized_sha256": "df513df29b044d4a5e88f6a487c13f8999bd3662d28403970a8a8e59fd4ecdd8"
+      "sha256": "a1256f5c367144286369d9de67d366cd335b99eb4b6ef577eee3b1e539044b91",
+      "size": 1965,
+      "normalized_sha256": "a1256f5c367144286369d9de67d366cd335b99eb4b6ef577eee3b1e539044b91"
     },
     "src/main/java/com/fitpilot/agent/application/PendingActionService.java": {
       "role": "index",
@@ -1430,6 +1430,12 @@
       "sha256": "142fa2772657d4cbe63e94428acc0fbdffd08bce9608d30668b0464f815d51cc",
       "size": 2526,
       "normalized_sha256": "142fa2772657d4cbe63e94428acc0fbdffd08bce9608d30668b0464f815d51cc"
+    },
+    "src/main/java/com/fitpilot/agent/application/WorkoutReviewService.java": {
+      "role": "index",
+      "sha256": "3aee0c9ac0b2546d3c6a88a5aa16048eb9193030080567e67a6306f30fd1ec7e",
+      "size": 3858,
+      "normalized_sha256": "3aee0c9ac0b2546d3c6a88a5aa16048eb9193030080567e67a6306f30fd1ec7e"
     },
     "src/main/java/com/fitpilot/agent/config/AgentProperties.java": {
       "role": "index",
@@ -1463,9 +1469,9 @@
     },
     "src/main/java/com/fitpilot/agent/dto/AgentDtos.java": {
       "role": "index",
-      "sha256": "bdb04f19c083c09a001c9b77eeadcb01e5a908b82e06f7414db666b0d877ace7",
-      "size": 2905,
-      "normalized_sha256": "bdb04f19c083c09a001c9b77eeadcb01e5a908b82e06f7414db666b0d877ace7"
+      "sha256": "f07c64ce2163e4f85b2090f9e9e8058f04e16f0b3a4d81f9faa10bb2c245ec75",
+      "size": 3173,
+      "normalized_sha256": "f07c64ce2163e4f85b2090f9e9e8058f04e16f0b3a4d81f9faa10bb2c245ec75"
     },
     "src/main/java/com/fitpilot/agent/infrastructure/AgentRepository.java": {
       "role": "index",
@@ -2735,9 +2741,9 @@
     },
     "src/test/java/com/fitpilot/FitPilotApiIT.java": {
       "role": "index",
-      "sha256": "4934600696a243c2a3a9e7fed1fb2405b8a81e6f005c3fdf577b17aed7b27a78",
-      "size": 50703,
-      "normalized_sha256": "808993d12f3af9054247f3875908346216a025e34ed8f3673b05ddd48b9fd5a2"
+      "sha256": "89bd06495236809c20484e4a9a1ae30e0154d4d8f14a98596ae787253dd7ea16",
+      "size": 54303,
+      "normalized_sha256": "9bea6008e8fce3606ed11b766e5283238fdd5fd42df2446919fbefe7a6d37ec8"
     },
     "src/test/java/com/fitpilot/FitPilotEventFlowIT.java": {
       "role": "index",
@@ -3161,9 +3167,9 @@
     },
     "web/e2e/quality-gates.spec.ts": {
       "role": "observe",
-      "sha256": "316eb9b21566195d98c4aa65fbe8e10e6ac6175c5dd089130c14ad450108389c",
-      "size": 13979,
-      "normalized_sha256": "2c6849d798693340012969833147a9b3b7605c958618b02145d89ab9d1b76a87"
+      "sha256": "e414d2dcc703d44906905d9cf133a7d7bc27c55c615e86df608f6c666aa1387b",
+      "size": 17555,
+      "normalized_sha256": "1d188159300bc0f91a33b919d06288202e2cb2fe4ea2290acaa3c4477549289d"
     },
     "web/e2e/quick-set.spec.ts": {
       "role": "observe",
@@ -3351,6 +3357,18 @@
       "size": 1505,
       "normalized_sha256": "da2789a09a0f1ea432b9c449423dba18d5fdf854547ee9f78cc5b27e1dcf0d04"
     },
+    "web/src/features/agent/workout-review.css": {
+      "role": "index",
+      "sha256": "789b03b5b65d94a686e099fe584df048f51324371a863452910ce7d22dc5d556",
+      "size": 383,
+      "normalized_sha256": "789b03b5b65d94a686e099fe584df048f51324371a863452910ce7d22dc5d556"
+    },
+    "web/src/features/agent/workoutReview.ts": {
+      "role": "index",
+      "sha256": "abac867fc85922b3285abcedfaba1e6196de25f39392d1479f7de581878f4265",
+      "size": 1639,
+      "normalized_sha256": "abac867fc85922b3285abcedfaba1e6196de25f39392d1479f7de581878f4265"
+    },
     "web/src/features/exercise/ExerciseMediaPanel.tsx": {
       "role": "index",
       "sha256": "8c986963787c3baf8d737ab7667814dbbc55907522c1ab8d03bfa0f73f89bf2d",
@@ -3479,9 +3497,9 @@
     },
     "web/src/features/workout/WorkoutCompletionPanel.tsx": {
       "role": "index",
-      "sha256": "d2f6ade426af5e3f26ab07f4fb63ba394511d6d6bc99efa12076947f3bfc62e7",
-      "size": 4768,
-      "normalized_sha256": "d2f6ade426af5e3f26ab07f4fb63ba394511d6d6bc99efa12076947f3bfc62e7"
+      "sha256": "39671a4966e763cb48a8fd8d52a444c4ca56947d127a97fc1affe98b4a468810",
+      "size": 4781,
+      "normalized_sha256": "39671a4966e763cb48a8fd8d52a444c4ca56947d127a97fc1affe98b4a468810"
     },
     "web/src/features/workout/WorkoutExerciseGuide.tsx": {
       "role": "index",
@@ -3647,9 +3665,9 @@
     },
     "web/src/pages/CoachPage.tsx": {
       "role": "index",
-      "sha256": "46b0ebc040f09813f0b812b489df8d76b3f6617812978d767ada2b262cd45f22",
-      "size": 13289,
-      "normalized_sha256": "46b0ebc040f09813f0b812b489df8d76b3f6617812978d767ada2b262cd45f22"
+      "sha256": "b2fa1a2d3404c534ba7cec37f29fff8a847b62c55f4ded48c1c773c9617448e6",
+      "size": 15192,
+      "normalized_sha256": "b2fa1a2d3404c534ba7cec37f29fff8a847b62c55f4ded48c1c773c9617448e6"
     },
     "web/src/pages/DashboardPage.test.tsx": {
       "role": "observe",

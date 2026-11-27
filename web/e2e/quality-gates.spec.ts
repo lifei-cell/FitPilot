@@ -171,6 +171,72 @@ test("手机上查看练后小结并从首页开始下一练", async ({ page }) 
   expect(activeDayId).toBe(12);
 });
 
+test("从手机练后小结发起指定训练复盘，并可移除关联", async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 851 });
+  await authenticated(page);
+  const workout = { id: 71, name: "周三上肢", status: "IN_PROGRESS", startedAt: "2026-09-02T08:00:00Z",
+    exercises: [{ id: 711, exerciseId: 101, exerciseName: "杠铃卧推", sequence: 1, targetSets: 3,
+      sets: [{ id: 7101, setNumber: 1, weightKg: 80, reps: 5, isWarmup: false, isFailure: false,
+        completedAt: "2026-09-02T08:10:00Z" }] }] };
+  const completed = { ...workout, status: "COMPLETED", completedAt: "2026-09-02T08:15:00Z", durationSeconds: 900 };
+  let finished = false;
+  let detailReads = 0;
+  let createdSessions = 0;
+  const messages: { message: string; reviewWorkoutId?: number }[] = [];
+  await page.route("**/api/v1/**", async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    const ok = (data: unknown) => route.fulfill({ json: { code: 0, data } });
+    if (path === "/api/v1/workouts/active/current" && !finished) return ok(workout);
+    if (path === "/api/v1/workouts/71/complete") {
+      finished = true;
+      return ok({ workout: completed, newPersonalRecords: 0 });
+    }
+    if (path === "/api/v1/workouts/71") {
+      detailReads++;
+      return ok(completed);
+    }
+    if (path === "/api/v1/workouts/71/personal-record-summary") return ok({ status: "READY", count: 0 });
+    if (path.endsWith("/previous-sets")) return ok([]);
+    if (path === "/api/v1/agent/sessions" && request.method() === "POST") {
+      createdSessions++;
+      return ok({ id: "review-session" });
+    }
+    if (path === "/api/v1/workouts" || path === "/api/v1/agent/sessions"
+      || path === "/api/v1/agent/plan-adjustments") return ok({ items: [] });
+    if (path === "/api/v1/agent/sessions/review-session/messages") {
+      const message = request.postDataJSON();
+      messages.push(message);
+      return ok(message.reviewWorkoutId ? { answer: "本次杠铃卧推完成 1/3 组。", selectedTools: ["get_workout_review"] }
+        : { answer: "通用咨询已发送。", selectedTools: [] });
+    }
+    return route.fulfill({ status: 404, json: { code: 40001, message: "not found" } });
+  });
+
+  await page.goto("/workouts");
+  await page.getByRole("button", { name: "完成训练" }).click();
+  await page.getByRole("button", { name: "提交并完成" }).click();
+  await page.getByRole("button", { name: "让 AI 教练复盘" }).click();
+  await expect(page).toHaveURL(/\/coach\?workout=71$/);
+  const attachment = page.getByRole("region", { name: "复盘训练" });
+  await expect(attachment).toContainText("周三上肢");
+  expect(detailReads).toBeGreaterThan(0);
+  expect(createdSessions).toBe(0);
+  expect(messages).toEqual([]);
+
+  await attachment.getByRole("button", { name: "发送复盘问题" }).click();
+  await expect(page.getByText("本次杠铃卧推完成 1/3 组。")).toBeVisible();
+  expect(messages[0]).toMatchObject({ reviewWorkoutId: 71 });
+
+  await attachment.getByRole("button", { name: "移除训练" }).click();
+  await expect(attachment).toHaveCount(0);
+  await page.getByRole("textbox", { name: "咨询问题" }).fill("我应该间隔几天训练？");
+  await page.getByRole("button", { name: "发送消息" }).click();
+  await expect(page.getByText("通用咨询已发送。")).toBeVisible();
+  expect(messages[1]).toEqual({ message: "我应该间隔几天训练？" });
+  expect(createdSessions).toBe(1);
+});
+
 test("Agent 确认令牌过期后禁止重放", async ({ page }) => {
   await authenticated(page);
   await page.route("**/api/v1/**", async (route) => {

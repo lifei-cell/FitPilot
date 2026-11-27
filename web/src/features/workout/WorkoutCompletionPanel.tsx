@@ -46,7 +46,7 @@ export function WorkoutCompletionPanel({ workout, onChooseDay }: { workout: Work
       <div className="action-row workout-completion-actions">
         <button className="primary-button compact" onClick={() => navigate("/")}>回首页查看下一练</button>
         <button className="secondary-button" onClick={onChooseDay}>选择训练日</button>
-        <button className="secondary-button" onClick={() => navigate("/coach")}>前往 AI Coach 评估调整</button>
+        <button className="secondary-button" onClick={() => navigate(`/coach?workout=${workout.id}`)}>让 AI 教练复盘</button>
       </div>
     </Panel>
   );

@@ -16,10 +16,13 @@ import type {
   RagCitation,
 } from "../api/types";
 import { PageHeader, Panel } from "../components/PageParts";
+import { navigate } from "../components/AppShell";
 import { ConversationSidebar } from "../features/agent/ConversationSidebar";
 import { PendingPlanCard } from "../features/agent/PendingPlanCard";
 import { AdjustmentInsightCard } from "../features/agent/AdjustmentInsightCard";
 import { CitationFeedback } from "../features/agent/CitationFeedback";
+import { useWorkoutReview, workoutReviewQuestion } from "../features/agent/workoutReview";
+import "../features/agent/workout-review.css";
 
 type Reply = {
   answer: string;
@@ -31,7 +34,7 @@ type Reply = {
   citations?: RagCitation[];
 };
 type Chat = { id?: number; role: "user" | "assistant" | "system"; text: string; tools?: string[]; error?: boolean;
-  retrievalId?: string; citations?: RagCitation[] };
+  retrievalId?: string; citations?: RagCitation[]; reviewWorkoutName?: string };
 
 const welcome: Chat = {
   role: "assistant",
@@ -41,6 +44,7 @@ const welcome: Chat = {
 export function CoachPage() {
   const client = useQueryClient();
   const userId = accessTokenSubject();
+  const review = useWorkoutReview(userId);
   const [session, setSession] = useState(() => loadAgentSession(userId) ?? "");
   const [chats, setChats] = useState<Chat[]>([welcome]);
   const [nextBeforeId, setNextBeforeId] = useState<number>();
@@ -136,7 +140,7 @@ export function CoachPage() {
   });
 
   const send = useMutation({
-    mutationFn: async (message: string) => {
+    mutationFn: async (request: { message: string; reviewWorkoutId?: number }) => {
       let id = sessionRef.current;
       if (!id) {
         id = (await api<{ id: string }>("/agent/sessions", { method: "POST" })).id;
@@ -146,7 +150,7 @@ export function CoachPage() {
       }
       return api<Reply>(`/agent/sessions/${id}/messages`, {
         method: "POST",
-        body: JSON.stringify({ message }),
+        body: JSON.stringify(request),
       });
     },
     onSuccess: (reply) => {
@@ -217,14 +221,19 @@ export function CoachPage() {
     if (title) updateSession.mutate({ id: item.id, title });
   }
 
+  const canSend = !send.isPending && !confirm.isPending && (!review.attached || Boolean(review.workout));
+
+  function sendMessage(message: string) {
+    if (!message || !canSend) return false;
+    setChats((current) => [...current, { role: "user", text: message, reviewWorkoutName: review.workout?.name }]);
+    send.mutate({ message, reviewWorkoutId: review.workout?.id });
+    return true;
+  }
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const input = event.currentTarget.elements.namedItem("message") as HTMLInputElement;
-    const value = input.value.trim();
-    if (!value) return;
-    setChats((current) => [...current, { role: "user", text: value }]);
-    send.mutate(value);
-    input.value = "";
+    if (sendMessage(input.value.trim())) input.value = "";
   }
 
   function handleConfirmationError(error: Error) {
@@ -256,7 +265,9 @@ export function CoachPage() {
             {chats.map((chat, index) => (
               <div className={`chat-message ${chat.role} ${chat.error ? "error" : ""}`} key={chat.id ?? index}>
                 {chat.role !== "user" && <span className="bot-avatar"><Bot size={18} /></span>}
-                <div><p>{chat.text}</p>{chat.tools?.length ? <small>已使用：{chat.tools.join(" · ")}</small> : null}
+                <div>
+                  {chat.reviewWorkoutName && <small className="coach-review-label">训练复盘 · {chat.reviewWorkoutName}</small>}
+                  <p>{chat.text}</p>{chat.tools?.length ? <small>已使用：{chat.tools.map((tool) => tool === "get_workout_review" ? "本次训练记录" : tool).join(" · ")}</small> : null}
                   {chat.retrievalId ? <CitationFeedback retrievalId={chat.retrievalId}
                     citations={chat.citations ?? []}
                     busy={submitRagFeedback.isPending && submitRagFeedback.variables?.retrievalId === chat.retrievalId}
@@ -272,9 +283,22 @@ export function CoachPage() {
             {pending ? <PendingPlanCard action={pending} status={pendingStatus} error={pendingError}
               onConfirm={() => confirm.mutate(pending)} onExpire={() => { clearPendingAction(userId); setPendingStatus("expired"); }} /> : null}
           </div>
+          {review.attached && (
+            <section className="coach-workout-review" aria-label="复盘训练">
+              <p role="status">{review.workout ? <>复盘训练 · <strong>{review.workout.name}</strong></>
+                : review.loading ? "正在读取训练…" : "该训练暂时无法复盘。"}</p>
+              <div className="action-row">
+                {review.workout && <button type="button" className="secondary-button" disabled={!canSend}
+                  onClick={() => sendMessage(workoutReviewQuestion)}>发送复盘问题</button>}
+                {review.retry && <button type="button" className="secondary-button" onClick={review.retry}>重试读取</button>}
+                <button type="button" className="text-button" onClick={() => navigate("/coach")}>移除训练</button>
+              </div>
+            </section>
+          )}
           <form className="coach-input" onSubmit={submit}>
-            <input name="message" maxLength={4000} placeholder="例如：根据最近训练量，今天深蹲该如何安排？" />
-            <button className="primary-button" disabled={send.isPending || confirm.isPending}><Send size={17} /></button>
+            <input name="message" maxLength={4000} aria-label="咨询问题" placeholder={review.attached
+              ? "也可以问这次训练的具体问题" : "例如：根据最近训练量，今天深蹲该如何安排？"} />
+            <button className="primary-button" aria-label="发送消息" disabled={!canSend}><Send size={17} /></button>
           </form>
           {send.error ? <p className="form-error">{send.error.message}</p> : null}
         </Panel></div>
@@ -285,6 +309,7 @@ export function CoachPage() {
 
 function toChat(message: ConversationMessage): Chat {
   return { id: message.id, role: message.role, text: message.content, error: message.status === "ERROR",
+    reviewWorkoutName: typeof message.metadata.reviewWorkoutName === "string" ? message.metadata.reviewWorkoutName : undefined,
     retrievalId: typeof message.metadata.retrievalId === "string" ? message.metadata.retrievalId : undefined,
     citations: Array.isArray(message.metadata.citations) ? message.metadata.citations as RagCitation[] : undefined };
 }

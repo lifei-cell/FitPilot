@@ -21,10 +21,14 @@ public class IntentRouter {
     }
 
     public RoutingContext begin(long userId, UUID sessionId, String message) {
+        return begin(userId, sessionId, planner.decide(message));
+    }
+
+    RoutingContext begin(long userId, UUID sessionId, LlmModels.WorkflowDecision initialDecision) {
         UUID executionId = UUID.randomUUID();
-        LlmModels.WorkflowDecision fallback = planner.decide(message);
-        repository.startExecution(executionId, userId, sessionId, fallback.intent(), fallback.tools(), LocalDateTime.now());
-        return new RoutingContext(executionId, fallback);
+        repository.startExecution(executionId, userId, sessionId,
+                initialDecision.intent(), initialDecision.tools(), LocalDateTime.now());
+        return new RoutingContext(executionId, initialDecision);
     }
 
     public LlmModels.Result<LlmModels.WorkflowDecision> decide(RoutingContext context, String message) {

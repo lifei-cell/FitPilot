@@ -510,6 +510,54 @@ class FitPilotApiIT {
     }
 
     @Test
+    void reviewsOnlyTheSelectedCompletedWorkoutWithoutProposingChanges() throws Exception {
+        long owner = register("review_owner").path("data").path("id").asLong();
+        long other = register("review_other").path("data").path("id").asLong();
+        String token = login("review_owner");
+        long selected = seedQuickWorkout(owner, "COMPLETED", 3, 1, 60);
+        seedQuickWorkout(owner, "COMPLETED", 1, 1, 100);
+        long foreign = seedQuickWorkout(other, "COMPLETED", 1, 1, 200);
+        long inProgress = seedQuickWorkout(owner, "IN_PROGRESS", 0, 1, 70);
+        long exercise = jdbc.queryForObject("""
+                UPDATE workout_exercise SET target_sets=3, exercise_name='杠铃卧推', notes='private exercise note'
+                WHERE workout_id=? RETURNING id
+                """, Long.class, selected);
+        jdbc.update("""
+                INSERT INTO workout_set(workout_exercise_id,set_number,weight_kg,reps,is_warmup,completed_at)
+                VALUES (?,2,150,6,true,now()), (?,3,160,3,false,NULL)
+                """, exercise, exercise);
+        String sessionId = call(post("/api/v1/agent/sessions").header("Authorization", bearer(token)), 201)
+                .path("data").path("id").asText();
+        String messages = "/api/v1/agent/sessions/" + sessionId + "/messages";
+        String question = "分析这次训练，调整训练计划";
+        JsonNode reply = call(post(messages).header("Authorization", bearer(token)).contentType("application/json")
+                .content(json.writeValueAsBytes(Map.of("message", question, "reviewWorkoutId", selected))), 200).path("data");
+
+        assertThat(reply.path("intent").asText()).isEqualTo("REVIEW_WORKOUT");
+        assertThat(reply.path("selectedTools")).hasSize(1);
+        assertThat(reply.path("selectedTools").get(0).asText()).isEqualTo("get_workout_review");
+        assertThat(reply.path("confirmationRequired").asBoolean()).isFalse();
+        assertThat(reply.path("answer").asText()).contains("1 个正式组", "杠铃卧推 实做 1/3 组");
+        UUID execution = UUID.fromString(reply.path("executionId").asText());
+        JsonNode evidence = json.readTree(jdbc.queryForObject("""
+                SELECT response_payload::text FROM agent_tool_call WHERE execution_id=? AND tool_name='get_workout_review'
+                """, String.class, execution));
+        assertThat(evidence.path("workoutId").asLong()).isEqualTo(selected);
+        assertThat(evidence.path("exercises").get(0).path("heaviestWeightKg").asDouble()).isEqualTo(60);
+        assertThat(evidence.toString()).doesNotContain("private exercise note", "clientOperationId");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM agent_pending_action WHERE user_id=?", Long.class, owner)).isZero();
+
+        call(post(messages).header("Authorization", bearer(token)).contentType("application/json")
+                .content(json.writeValueAsBytes(Map.of("message", question, "reviewWorkoutId", foreign))), 404);
+        call(post(messages).header("Authorization", bearer(token)).contentType("application/json")
+                .content(json.writeValueAsBytes(Map.of("message", question, "reviewWorkoutId", inProgress))), 400);
+        JsonNode history = call(get("/api/v1/agent/sessions/" + sessionId + "/history")
+                .header("Authorization", bearer(token)), 200).path("data").path("items");
+        assertThat(history).hasSize(2);
+        assertThat(history.get(0).path("metadata").path("reviewWorkoutId").asLong()).isEqualTo(selected);
+    }
+
+    @Test
     void confirmsExplainableAdjustmentAsNewDraftWithoutChangingActivePlan() throws Exception {
         JsonNode user=register("adjustment_owner"); String token=login("adjustment_owner");
         long userId=user.path("data").path("id").asLong();

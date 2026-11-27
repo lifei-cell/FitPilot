@@ -6,6 +6,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
 import java.time.Instant;
@@ -25,7 +26,12 @@ public final class AgentDtos {
                                       UUID executionId, Map<String, Object> metadata, Instant createdAt) {}
     public record MessagePage(List<ConversationMessage> items, Long nextBeforeId) {}
     public record MessageRequest(@NotBlank @Size(max = 4000) String message,
-                                 @Valid TrainingPlanDtos.CreateRequest proposedPlan) {}
+                                 @Valid TrainingPlanDtos.CreateRequest proposedPlan,
+                                 @Positive Long reviewWorkoutId) {
+        public MessageRequest(String message, TrainingPlanDtos.CreateRequest proposedPlan) {
+            this(message, proposedPlan, null);
+        }
+    }
     public record MessageView(UUID executionId, String intent, List<String> selectedTools, String answer,
                               boolean confirmationRequired, PendingActionView pendingAction,
                               String model, boolean degraded, String promptVersion,
