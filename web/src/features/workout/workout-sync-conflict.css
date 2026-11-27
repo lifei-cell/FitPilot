@@ -1,0 +1,40 @@
+.workout-sync-conflict {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+
+.workout-sync-conflict :is(h3, p, ul) {
+  margin: 0;
+}
+
+.workout-sync-conflict ul {
+  padding: 0;
+  list-style: none;
+}
+
+.workout-sync-conflict li {
+  display: grid;
+  gap: 3px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+
+.workout-sync-conflict li span {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.workout-sync-conflict-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.workout-sync-conflict-actions button {
+  min-height: 44px;
+}

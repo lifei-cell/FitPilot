@@ -20,6 +20,7 @@ import { exportRecovery } from "../features/workout/workoutRecoveryStore";
 import { QuickSetForm } from "../features/workout/QuickSetForm";
 import { WorkoutExerciseGuide } from "../features/workout/WorkoutExerciseGuide";
 import { WorkoutHistoryPanel } from "../features/workout/WorkoutHistoryPanel";
+import { WorkoutSyncConflictCard } from "../features/workout/WorkoutSyncConflictCard";
 import {
   WorkoutProgressSummary,
   workoutExerciseHeadingId,
@@ -48,7 +49,7 @@ export function WorkoutsPage() {
   const [rest, setRest] = useState<WorkoutRest | null>(null);
   const [completedWorkout, setCompletedWorkout] = useState<Workout | null>(null);
   const recovery = useWorkoutRecovery();
-  const { active } = recovery;
+  const { active, owner } = recovery;
   const workout = recovery.isClosed || active.data?.id === completedWorkout?.id ? undefined : active.data;
   const { items, plannedSets, completedPlannedSets, nextExercise } =
     workoutProgress(workout?.exercises ?? []);
@@ -122,18 +123,18 @@ export function WorkoutsPage() {
         {active.data && <p role="status" aria-label="训练同步状态">{recovery.pendingCount ? `已保存到本机 · ${recovery.pendingCount} 组待同步`
           : recovery.online ? "训练记录已同步；填写中的内容自动保存到本机" : "离线模式 · 可继续记录，联网后自动同步"}</p>}
         {recovery.otherPendingCount > 0 && <p>其他训练有 {recovery.otherPendingCount} 组待同步。</p>}
-        {recovery.conflicts.length > 0 && <ul role="alert" className="form-error">
-          {recovery.conflicts.map(({ workoutId, message }) => (
-            <li key={workoutId}>训练 #{workoutId} 同步暂停：{message}。记录仍在本机，可重试或导出。</li>
-          ))}
-        </ul>}
+        {owner && recovery.conflicts.map((conflict) => (
+          <WorkoutSyncConflictCard key={`${owner}:${conflict.workoutId}`} conflict={conflict} owner={owner}
+            cached={recovery.cached} online={recovery.online} syncing={recovery.syncing}
+            onRetry={(workoutId) => void recovery.sync(true, workoutId)} />
+        ))}
         {recovery.syncing && <p>正在同步…</p>}
         {recovery.isClosed && <p>这次训练已在服务器结束，本机待同步记录仍保留，请核对。</p>}
         {recovery.pendingCount > 0 && !recovery.isClosed && <p>当前训练的组同步成功后，即可完成或取消训练。</p>}
         {recovery.hasDraft && <p>还有填写中的一组，请先记录或清空输入，再完成训练。</p>}
         <button className="secondary-button" disabled={!recovery.online || recovery.syncing}
           onClick={() => void recovery.sync()}>重试同步</button>
-        {recovery.owner && <button className="secondary-button" onClick={() => exportRecovery(recovery.owner!)}>导出本机记录</button>}
+        {owner && <button className="secondary-button" onClick={() => exportRecovery(owner)}>导出本机记录</button>}
       </Panel>}
       {recovery.error && <p role="alert" className="form-error">{recovery.error}</p>}
       {error && <p className="form-error error-banner">{error}</p>}

@@ -7,8 +7,9 @@ const input = z.object({ weightKg: z.number().nonnegative(), reps: z.number().in
   rpe: z.number().min(1).max(10).optional(), rir: z.number().min(0).max(10).optional(),
   isWarmup: z.boolean(), isFailure: z.boolean() });
 const operationSchema = z.object({ id: z.string().uuid(), workoutId: z.number().positive(),
-  exerciseId: z.number().positive(), createdAt: z.string(), payload: input });
+  exerciseId: z.number().positive(), exerciseName: z.string().optional(), createdAt: z.string(), payload: input });
 export type SetOperation = z.infer<typeof operationSchema>;
+export type WorkoutSyncConflict = { workoutId: number; message: string; pending: SetOperation[] };
 const draftSchema = z.object({ id: z.string().uuid(), weight: z.string(), reps: z.string(), rpe: z.string() });
 export type SetDraft = z.infer<typeof draftSchema>;
 const snapshotSchema = z.object({ id: z.number().positive(), name: z.string(), status: z.string(),
@@ -77,16 +78,25 @@ export function drafts(owner: string, workoutId: number): SetDraft[] {
   }
   return result;
 }
-export function exportRecovery(owner: string) {
+export function exportRecovery(owner: string, workoutId?: number) {
   const data: Record<string, unknown> = {};
+  const draftPrefix = key(owner, `draft:${workoutId}:`);
+  const selectedKeys = workoutId === undefined ? null : new Set([
+    ...operations(owner, workoutId).map(({ id }) => key(owner, `set:${id}`)),
+    key(owner, `conflict:${workoutId}`),
+    ...(snapshot(owner)?.id === workoutId ? [key(owner, "snapshot")] : []),
+  ]);
   for (let index = 0; index < localStorage.length; index++) {
     const name = localStorage.key(index);
-    if (name?.startsWith(key(owner, ""))) data[name] = localStorage.getItem(name);
+    if (!name) continue;
+    if (selectedKeys ? selectedKeys.has(name) || name.startsWith(draftPrefix) : name.startsWith(key(owner, ""))) {
+      data[name] = localStorage.getItem(name);
+    }
   }
   const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
   const link = document.createElement("a");
   link.href = url;
-  link.download = "fitpilot-training-recovery.json";
+  link.download = workoutId === undefined ? "fitpilot-training-recovery.json" : `fitpilot-training-${workoutId}-recovery.json`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
@@ -95,13 +105,15 @@ export function clearDraft(owner: string, workoutId: number, exerciseId: number,
   if (read(name, draftSchema)?.id === operationId) localStorage.removeItem(name);
   changed();
 }
-export function enqueue(owner: string, workoutId: number, exerciseId: number, id: string, payload: WorkoutSetInput) {
+export function enqueue(owner: string, workoutId: number, exerciseId: number, id: string, payload: WorkoutSetInput,
+  exerciseName?: string) {
   const name = key(owner, `set:${id}`);
   const existing = read(name, operationSchema);
   if (existing) {
     if (existing.workoutId !== workoutId || existing.exerciseId !== exerciseId
       || JSON.stringify(existing.payload) !== JSON.stringify(payload)) throw new Error("这条记录已在等待同步，请先核对。");
-  } else write(name, operationSchema.parse({ id, workoutId, exerciseId, payload, createdAt: new Date().toISOString() }));
+  } else write(name, operationSchema.parse({ id, workoutId, exerciseId, exerciseName, payload,
+    createdAt: new Date().toISOString() }));
   clearDraft(owner, workoutId, exerciseId, id);
 }
 export function acknowledge(owner: string, operation: SetOperation) {

@@ -1,6 +1,7 @@
 import { devices, expect, test } from "@playwright/test";
 
 const mobile = { ...devices["Pixel 5"], viewport: { width: 393, height: 851 } };
+const completedAt = "2026-09-12T08:32:00Z";
 
 function workout(state: { closed: boolean; sets: Record<string, unknown>[]; restSeconds?: number; targetSets?: number }) {
   return {
@@ -8,6 +9,7 @@ function workout(state: { closed: boolean; sets: Record<string, unknown>[]; rest
     name: "移动端冲突训练",
     status: state.closed ? "COMPLETED" : "IN_PROGRESS",
     startedAt: "2026-09-12T08:00:00Z",
+    completedAt: state.closed ? completedAt : undefined,
     exercises: [{ id: 71, exerciseId: 1, exerciseName: "卧推", sequence: 1,
       restSeconds: state.restSeconds, targetSets: state.targetSets, sets: state.sets }],
   };
@@ -102,6 +104,7 @@ test.describe("移动端弱网与跨设备恢复", () => {
     const state = { closed: false, sets: [{ id: 701, setNumber: 1, weightKg: 60, reps: 10,
       isWarmup: false, isFailure: false }] as Record<string, unknown>[] };
     let deviceAHasObservedClosure = false;
+    const attemptedIds: string[] = [];
     const createHandler = (isDeviceA: boolean) => async (route: import("@playwright/test").Route) => {
       const request = route.request();
       const path = new URL(request.url()).pathname;
@@ -125,6 +128,7 @@ test.describe("移动端弱网与跨设备恢复", () => {
         return json({ workout: workout(state), newPersonalRecords: 0 });
       }
       if (path.endsWith("/sets") && state.closed) {
+        attemptedIds.push(request.headers()["client-operation-id"]);
         return route.fulfill({ status: 409, contentType: "application/json",
           body: JSON.stringify({ code: 40002, message: "训练已结束" }) });
       }
@@ -148,8 +152,30 @@ test.describe("移动端弱网与跨设备恢复", () => {
       await pageA.getByLabel("次数", { exact: true }).fill("8");
       await pageA.getByRole("button", { name: /^(记录一组|完成一组)$/ }).click();
       await expect(pageA.getByRole("status", { name: "训练同步状态" })).toContainText("1 组待同步");
-      await expect(pageA.getByRole("alert")).toContainText("同步暂停");
+      const conflict = pageA.getByRole("region", { name: "训练 #7 同步暂停" });
+      await expect(conflict.getByText("卧推 · 62.5 kg × 8 次")).toBeVisible();
+      await expect(conflict.locator(`time[datetime="${completedAt}"]`)).toBeVisible();
       await expect(pageA.getByRole("button", { name: "完成训练", exact: true })).toBeDisabled();
+      await conflict.getByRole("button", { name: "重试此训练" }).tap();
+      await expect.poll(() => attemptedIds.length).toBe(2);
+      expect(new Set(attemptedIds).size).toBe(1);
+
+      await pageA.evaluate(() => localStorage.setItem("fitpilot:workout:v1:99:draft:8:81", JSON.stringify({
+        id: crypto.randomUUID(), weight: "20", reps: "", rpe: "",
+      })));
+      const [download] = await Promise.all([
+        pageA.waitForEvent("download"),
+        conflict.getByRole("button", { name: "导出此训练" }).tap(),
+      ]);
+      expect(download.suggestedFilename()).toBe("fitpilot-training-7-recovery.json");
+      const stream = await download.createReadStream();
+      let exported = "";
+      for await (const chunk of stream) exported += String(chunk);
+      const data = JSON.parse(exported);
+      expect(data["fitpilot:workout:v1:99:draft:8:81"]).toBeUndefined();
+      expect(JSON.parse(data[`fitpilot:workout:v1:99:set:${attemptedIds[0]}`])).toMatchObject({
+        workoutId: 7, exerciseId: 71, exerciseName: "卧推", payload: { weightKg: 62.5, reps: 8 },
+      });
 
       deviceAHasObservedClosure = true;
       await pageA.reload();

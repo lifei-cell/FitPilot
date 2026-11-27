@@ -4,7 +4,7 @@ import {
   acknowledge, operations, recordSyncConflict, saveSnapshot, snapshot, syncConflict, type SetOperation,
 } from "./workoutRecoveryStore";
 
-const running = new Map<string, Promise<void>>();
+const running = new Map<string, { promise: Promise<void>; workoutId?: number }>();
 const conflictStatuses = new Set([400, 403, 404, 409, 422]);
 
 /** A lost HTTP acknowledgement is safe to retry: the operation ID is persisted before sending. */
@@ -23,13 +23,16 @@ async function send(owner: string, operation: SetOperation) {
   acknowledge(owner, operation);
 }
 
-export function syncWorkoutQueue(owner: string, retryConflicts = false): Promise<void> {
+export function syncWorkoutQueue(owner: string, { retryConflicts = false, workoutId }: {
+  retryConflicts?: boolean;
+  workoutId?: number;
+} = {}): Promise<void> {
   const existing = running.get(owner);
-  if (existing) return existing;
+  if (existing && !retryConflicts && existing.workoutId === workoutId) return existing.promise;
   const run = async () => {
     const blockedWorkouts = new Set<number>();
     while (navigator.onLine && accessTokenSubject() === owner) {
-      const operation = operations(owner).find(({ workoutId }) =>
+      const operation = operations(owner, workoutId).find(({ workoutId }) =>
         !blockedWorkouts.has(workoutId) && (retryConflicts || syncConflict(owner, workoutId) === null));
       if (!operation) return;
       try {
@@ -43,11 +46,14 @@ export function syncWorkoutQueue(owner: string, retryConflicts = false): Promise
       }
     }
   };
-  const promise = (async () => {
+  const withLock = async () => {
     if (navigator.locks) await navigator.locks.request(`fitpilot-workout-sync:${owner}`, run);
     else await run();
-  })()
-    .finally(() => running.delete(owner));
-  running.set(owner, promise);
+  };
+  // Explicit retries and subsequent background drains each keep their own scope.
+  const promise = (existing ? existing.promise.then(withLock, withLock) : withLock()).finally(() => {
+    if (running.get(owner)?.promise === promise) running.delete(owner);
+  });
+  running.set(owner, { promise, workoutId });
   return promise;
 }

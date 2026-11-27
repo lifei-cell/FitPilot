@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-11-19T00:38:46Z",
-  "updated_at": "2026-11-26T09:14:56Z",
+  "updated_at": "2026-11-27T00:44:18Z",
   "files": {
     ".dockerignore": {
       "role": "index",
@@ -95,9 +95,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "ce8a63186e89ae3a5379018e7be8fe05a6b1bb5ef2f5fe0a4ec1f831f122fe07",
-      "size": 145139,
-      "normalized_sha256": "ce8a63186e89ae3a5379018e7be8fe05a6b1bb5ef2f5fe0a4ec1f831f122fe07"
+      "sha256": "a2e4c8bb440e09979d5c389769287984067bd799877a0b488494fa9553fb3feb",
+      "size": 146029,
+      "normalized_sha256": "a2e4c8bb440e09979d5c389769287984067bd799877a0b488494fa9553fb3feb"
     },
     "aoci.database.txt": {
       "role": "index",
@@ -3137,9 +3137,9 @@
     },
     "web/e2e-offline/mobile-recovery.spec.ts": {
       "role": "observe",
-      "sha256": "fe2ce1e5b2cff004ed19ed8a1dbbf117123d1a247758e4200bb6ced9a4d95086",
-      "size": 8448,
-      "normalized_sha256": "fe2ce1e5b2cff004ed19ed8a1dbbf117123d1a247758e4200bb6ced9a4d95086"
+      "sha256": "bf620fe55b62a74c673a2b034e101f946fe70fe5acdae743ac2266fb276588db",
+      "size": 9934,
+      "normalized_sha256": "bf620fe55b62a74c673a2b034e101f946fe70fe5acdae743ac2266fb276588db"
     },
     "web/e2e-offline/recovery.spec.ts": {
       "role": "observe",
@@ -3531,6 +3531,12 @@
       "size": 4465,
       "normalized_sha256": "d8f3a5e4d75c87843ae1513220e0ed591ac354a7a3ac612e96181fce24cc6106"
     },
+    "web/src/features/workout/WorkoutSyncConflictCard.tsx": {
+      "role": "index",
+      "sha256": "d6d9ba75fe67f2806b481897dd7e6a1d15a1f229e45b4b5576dd416643dda579",
+      "size": 3661,
+      "normalized_sha256": "d6d9ba75fe67f2806b481897dd7e6a1d15a1f229e45b4b5576dd416643dda579"
+    },
     "web/src/features/workout/quick-set-form.css": {
       "role": "index",
       "sha256": "ee888e39f4ce244ce4b3ce941cc265eec3eeb50fc3ff1601bed0baef75ba4a44",
@@ -3539,15 +3545,15 @@
     },
     "web/src/features/workout/syncWorkoutQueue.ts": {
       "role": "index",
-      "sha256": "43997e1e5abf61b41067b08912429c4363d72e4e440916d198dfc17ab447e4c9",
-      "size": 2669,
-      "normalized_sha256": "0727cd022d2866db1bf6a48ee8f91240224ee1d0f44992eeb9d9981472acab38"
+      "sha256": "dc418f8694af10051f4442ec3bac1aee0ef4d4b9d3f8458df0eea21bcbfca3dd",
+      "size": 3090,
+      "normalized_sha256": "542c46f6b8a6158618531f33120e014f8391ad488c580fa09babe60f80427709"
     },
     "web/src/features/workout/useWorkoutRecovery.ts": {
       "role": "index",
-      "sha256": "2537fa0fec3a1ea80ae1d5cc737dfa28a158aa13ddf5b1eef19d3d324513b1f5",
-      "size": 6302,
-      "normalized_sha256": "e059ae536000eb7bd88ba5b67dc65bde9dbf2c06b49c7763eb023ef9462699f7"
+      "sha256": "6c84909e73dd1259dbc41e1c5f1ed7abb2a8b664a70ef105ad2241a8abff9c1b",
+      "size": 7212,
+      "normalized_sha256": "75a3f37a1de9446d75b56677f6acd3bc89c9c14bd6452ca0de8f82bf6991d46a"
     },
     "web/src/features/workout/workout-completion.css": {
       "role": "index",
@@ -3585,6 +3591,12 @@
       "size": 2111,
       "normalized_sha256": "e8d35e3e21ff67fcb517de0cfedf3821efd8ea738227f5a93f4492ea49c9fcbf"
     },
+    "web/src/features/workout/workout-sync-conflict.css": {
+      "role": "index",
+      "sha256": "ad47398afc6ea11689f2929123e00ad02354e28050fe263542df1a087f264fb9",
+      "size": 637,
+      "normalized_sha256": "ad47398afc6ea11689f2929123e00ad02354e28050fe263542df1a087f264fb9"
+    },
     "web/src/features/workout/workoutProgress.ts": {
       "role": "index",
       "sha256": "1d52556818fa173c4c3ffae5f66227789a62cc3fc6b5a982c96e1726396ae3dd",
@@ -3593,21 +3605,21 @@
     },
     "web/src/features/workout/workoutQueries.ts": {
       "role": "index",
-      "sha256": "6ecc5e6a375ec6a29c1d4852a4ece665416ad7f64e5eef693427f538b0a3ecc5",
-      "size": 1599,
-      "normalized_sha256": "6ecc5e6a375ec6a29c1d4852a4ece665416ad7f64e5eef693427f538b0a3ecc5"
+      "sha256": "c142617fca7b651c32400516437b05710e4a9f9363b4bae33aabc1966fab4fc7",
+      "size": 2344,
+      "normalized_sha256": "c142617fca7b651c32400516437b05710e4a9f9363b4bae33aabc1966fab4fc7"
     },
     "web/src/features/workout/workoutRecovery.test.ts": {
       "role": "observe",
-      "sha256": "eb1faa3a5ecaae02a1bed5944e4ffde90138abca23c5435706f6dd356c423c07",
-      "size": 5577,
-      "normalized_sha256": "eb1faa3a5ecaae02a1bed5944e4ffde90138abca23c5435706f6dd356c423c07"
+      "sha256": "725dfd80923c5b3dee08134b8e26b9342aecf110015b41cfdd1524cda64dbcad",
+      "size": 7954,
+      "normalized_sha256": "725dfd80923c5b3dee08134b8e26b9342aecf110015b41cfdd1524cda64dbcad"
     },
     "web/src/features/workout/workoutRecoveryStore.ts": {
       "role": "index",
-      "sha256": "259a98fd3f81a302e00a322dfd556c1176e93cd07de2cacd4682593f1b98ae57",
-      "size": 6676,
-      "normalized_sha256": "259a98fd3f81a302e00a322dfd556c1176e93cd07de2cacd4682593f1b98ae57"
+      "sha256": "845740c354bead34fb9d9c8f82f422291d0c0bf05e39b07af392963081d6943c",
+      "size": 7384,
+      "normalized_sha256": "845740c354bead34fb9d9c8f82f422291d0c0bf05e39b07af392963081d6943c"
     },
     "web/src/main.tsx": {
       "role": "index",
@@ -3695,15 +3707,15 @@
     },
     "web/src/pages/WorkoutsPage.test.tsx": {
       "role": "observe",
-      "sha256": "fb484fde9d34aaebcdc6975cb56209549183c32db7e36870568249b96927e068",
-      "size": 18125,
-      "normalized_sha256": "7e65bf4525b6a43b66a8a2d4b3420d8fce83598f2f084a88c118735d703c7f4f"
+      "sha256": "5e29307429db87b01294d5339fa532c51eb0f8f7995cf39ea41c844d68a382ad",
+      "size": 18436,
+      "normalized_sha256": "9cd9e755e00681f9b8d59777023b0b6aba6c332d2dbca575f20fb2b86dfb3653"
     },
     "web/src/pages/WorkoutsPage.tsx": {
       "role": "index",
-      "sha256": "6f62940c19870603ac531f80ba2b32de2cf4440aacb6df3b63018457bc4c5b8a",
-      "size": 14133,
-      "normalized_sha256": "458c3382f934709445a91736c8bec495a96447684d1450a78857f1bf539e5eab"
+      "sha256": "f38755878e5ac5dffd1211cb69127417759d930306bfd07c7660cc45da3cd378",
+      "size": 14249,
+      "normalized_sha256": "5b2d2437b8935140f422487ed659d929c99001d72f8ddefb66f66329dcf7e794"
     },
     "web/src/styles.css": {
       "role": "index",

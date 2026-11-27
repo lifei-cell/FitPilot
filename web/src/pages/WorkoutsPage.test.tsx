@@ -281,6 +281,7 @@ describe("WorkoutsPage", () => {
       http.get("/api/v1/workouts/active/current", () => current
         ? HttpResponse.json({ code: 0, data: current })
         : HttpResponse.json({ code: 40001, message: "no active workout" }, { status: 404 })),
+      http.get("/api/v1/workouts/6", () => HttpResponse.json({ code: 0, data: { ...previous, status: "CANCELLED" } })),
       http.get("/api/v1/workouts/7", () => HttpResponse.json({ code: 0, data: current })),
       http.get("/api/v1/workouts/7/exercises/71/previous-sets", () => HttpResponse.json({ code: 0, data: [] })),
       http.get("/api/v1/workouts/7/personal-record-summary", () => HttpResponse.json({ code: 0, data: { status: "PENDING" } })),
@@ -307,6 +308,8 @@ describe("WorkoutsPage", () => {
 
     expect(await screen.findByRole("heading", { name: "当前训练" })).toBeInTheDocument();
     expect(await screen.findByRole("alert")).toHaveTextContent("训练 #6 同步暂停");
+    expect(await screen.findByText(/服务器已取消 · 结束时间 未提供/)).toBeInTheDocument();
+    expect(screen.getByText("动作 #61 · 60 kg × 10 次")).toBeInTheDocument();
     const complete = screen.getByRole("button", { name: "完成训练" });
     await waitFor(() => expect(complete).toBeEnabled());
     expect(sent).toEqual([previousId, currentId]);

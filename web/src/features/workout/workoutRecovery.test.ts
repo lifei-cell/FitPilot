@@ -3,7 +3,9 @@ import { http, HttpResponse } from "msw";
 import { server } from "../../test/server";
 import { storeToken } from "../../api/client";
 import type { Workout } from "../../api/types";
-import { enqueue, operations, readDraft, saveDraft, saveSnapshot, snapshot, syncConflict, withPending } from "./workoutRecoveryStore";
+import {
+  enqueue, operations, readDraft, recordSyncConflict, saveDraft, saveSnapshot, snapshot, syncConflict, withPending,
+} from "./workoutRecoveryStore";
 import { syncWorkoutQueue } from "./syncWorkoutQueue";
 
 const workout: Workout = { id: 7, name: "卧推", status: "IN_PROGRESS", startedAt: "2026-09-12T08:00:00Z",
@@ -19,9 +21,10 @@ describe("workout recovery", () => {
     expect(readDraft("99", 7, 71)?.weight).toBe("62.5");
     expect(snapshot("other")).toBeNull();
     expect(readDraft("other", 7, 71)).toBeNull();
-    enqueue("99", 7, 71, id, payload);
+    enqueue("99", 7, 71, id, payload, "卧推");
     enqueue("99", 7, 71, id, payload);
     expect(operations("99")).toHaveLength(1);
+    expect(operations("99")[0].exerciseName).toBe("卧推");
     expect(readDraft("99", 7, 71)).toBeNull();
     expect(withPending(snapshot("99")!, operations("99")).exercises[0].sets[0].localOperationId).toBe(id);
     const confirmed = { ...workout, exercises: [{ ...workout.exercises[0],
@@ -106,15 +109,68 @@ describe("workout recovery", () => {
 
     await syncWorkoutQueue("99");
     expect(sent).toHaveLength(2);
-    await syncWorkoutQueue("99", true);
+    await syncWorkoutQueue("99", { retryConflicts: true });
     expect(sent).toEqual([oldIds[0], activeId, oldIds[0]]);
     expect(operations("99")).toHaveLength(2);
 
     conflict = false;
-    await syncWorkoutQueue("99", true);
+    await syncWorkoutQueue("99", { retryConflicts: true });
     expect(sent.slice(-2)).toEqual(oldIds);
     expect(operations("99")).toEqual([]);
     expect(syncConflict("99", 6)).toBeNull();
     expect(snapshot("99")?.id).toBe(7);
+  });
+
+  it("runs a scoped retry after an in-flight background sync and leaves other paused workouts alone", async () => {
+    login();
+    const selected = crypto.randomUUID();
+    const untouched = crypto.randomUUID();
+    const active = crypto.randomUUID();
+    const newlyQueued = crypto.randomUUID();
+    enqueue("99", 5, 51, untouched, payload);
+    enqueue("99", 6, 61, selected, payload);
+    enqueue("99", 7, 71, active, payload);
+    recordSyncConflict("99", 5, "同步暂停");
+    recordSyncConflict("99", 6, "同步暂停");
+    let markStarted!: () => void;
+    let release!: () => void;
+    let markRetryStarted!: () => void;
+    let releaseRetry!: () => void;
+    const started = new Promise<void>((resolve) => { markStarted = resolve; });
+    const responseReady = new Promise<void>((resolve) => { release = resolve; });
+    const retryStarted = new Promise<void>((resolve) => { markRetryStarted = resolve; });
+    const retryResponseReady = new Promise<void>((resolve) => { releaseRetry = resolve; });
+    const sent: string[] = [];
+    server.use(
+      http.post("/api/v1/workouts/:id/exercises/:exercise/sets", async ({ params, request }) => {
+        sent.push(request.headers.get("Client-Operation-Id")!);
+        if (params.id === "7") {
+          markStarted();
+          await responseReady;
+        }
+        if (params.id === "6") {
+          markRetryStarted();
+          await retryResponseReady;
+        }
+        return HttpResponse.json({ code: 0, data: { id: 701 } });
+      }),
+      http.get("/api/v1/workouts/:id", ({ params }) =>
+        HttpResponse.json({ code: 0, data: { ...workout, id: Number(params.id) } })),
+    );
+
+    const background = syncWorkoutQueue("99");
+    await started;
+    const retry = syncWorkoutQueue("99", { retryConflicts: true, workoutId: 6 });
+    release();
+    await retryStarted;
+    enqueue("99", 8, 81, newlyQueued, payload);
+    const drain = syncWorkoutQueue("99");
+    releaseRetry();
+    await Promise.all([background, retry, drain]);
+
+    expect(sent).toEqual([active, selected, newlyQueued]);
+    expect(operations("99").map(({ id }) => id)).toEqual([untouched]);
+    expect(syncConflict("99", 6)).toBeNull();
+    expect(syncConflict("99", 5)).toBe("同步暂停");
   });
 });

@@ -1,5 +1,5 @@
 import { queryOptions, skipToken } from "@tanstack/react-query";
-import { api } from "../../api/client";
+import { accessTokenSubject, api } from "../../api/client";
 import type { PlanDay, Workout, WorkoutSet } from "../../api/types";
 
 export function startWorkout(trainingPlanId: number, trainingPlanDayId: number) {
@@ -39,5 +39,23 @@ export function previousSetsQuery(workoutId: number, workoutExerciseId: number) 
       api<WorkoutSet[]>(`/workouts/${workoutId}/exercises/${workoutExerciseId}/previous-sets`, { signal }),
     retry: false,
     staleTime: Infinity,
+  });
+}
+
+export function workoutConflictKey(owner: string, workoutId?: number) {
+  const prefix = ["workout-conflict", owner] as const;
+  return workoutId === undefined ? prefix : [...prefix, workoutId] as const;
+}
+
+export function workoutConflictQuery(owner: string, workoutId: number) {
+  return queryOptions({
+    queryKey: workoutConflictKey(owner, workoutId),
+    queryFn: async ({ signal }) => {
+      if (accessTokenSubject() !== owner) throw new Error("训练归属已变更");
+      const workout = await api<Workout>(`/workouts/${workoutId}`, { signal });
+      if (accessTokenSubject() !== owner || workout.id !== workoutId) throw new Error("训练归属已变更");
+      return workout;
+    },
+    retry: false,
   });
 }

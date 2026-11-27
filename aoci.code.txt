@@ -881,10 +881,10 @@ first-workout-panel.css[FU4T]: F:布局首练筛选、预设选项、动作预�
 QuickSetForm.tsx[EU6S]: F:在动作记组区显示历史参考、重量步进、沿用上组、组同步状态及休息计时 | R:code:web/src/features/workout/workoutQueries.ts,code:web/src/features/workout/workoutRecoveryStore.ts,code:web/src/features/workout/quick-set-form.css | A:QuickSetForm | S:快捷输入只改本机草稿，沿用上组只复制重量与次数，同一提交正文沿用尝试 UUID。按最新正式组的本地操作标记显示待同步
 WorkoutFeedbackForm.tsx[EU4T]: F:采集完成训练时的疲劳、疼痛和备注，支持跳过 | R:- | A:WorkoutFeedbackForm | S:-
 WorkoutSetEditor.tsx[EU5S]: F:编辑已记录组的重量、次数、强度及标记，提供删除二次确认 | R:- | A:WorkoutSetEditor | S:-
-syncWorkoutQueue.ts[AR7T]: F:串行补交训练组，回读服务端事实后确认本地操作 | R:code:web/src/features/workout/workoutRecoveryStore.ts | A:syncWorkoutQueue | S:业务冲突按训练暂停以保持组顺序；自动跳过已暂停训练，手动失败后本轮跳过；回读只更新同训练快照
-useWorkoutRecovery.ts[AR7S]: F:组合活动训练、本机快照和恢复队列，提供同步与完成状态 | R:code:web/src/features/workout/syncWorkoutQueue.ts,code:web/src/features/workout/workoutRecoveryStore.ts | A:useWorkoutRecovery | S:服务端活动训练优先；完成只检查当前训练的待同步组和草稿，离线或读存储失败时阻止
+syncWorkoutQueue.ts[AR7T]: F:按账户串行补交训练组并回读服务端，支持指定训练重试 | R:code:web/src/features/workout/workoutRecoveryStore.ts | A:syncWorkoutQueue | S:冲突暂停同训练后续组；自动跳过已暂停训练。显式重试等待已有任务，后续自动同步不能被单场任务吞掉。回读只更新同训练快照
+useWorkoutRecovery.ts[AR7S]: F:结合活动训练、快照和本机队列，提供按训练分组的冲突和同步、完成状态 | R:code:web/src/features/workout/syncWorkoutQueue.ts,code:web/src/features/workout/workoutRecoveryStore.ts,code:web/src/features/workout/workoutQueries.ts | A:useWorkoutRecovery | S:服务端活动训练优先。完成只检查当前训练的待同步组和草稿；离线或读取存储失败时阻止。手动重试后刷新对应冲突详情
 workout-set-editor.css[FU3S]: F:定义训练组行、快速操作和编辑区样式及窄屏布局 | R:code:web/src/features/workout/WorkoutSetEditor.tsx | A:- | S:-
-workoutRecoveryStore.ts[PR7S]: F:在账户范围内保存活动快照、不可变操作、训练组草稿与冲突状态 | R:- | A:snapshot,enqueue,acknowledge,syncConflict,recordSyncConflict,exportRecovery | S:冲突按训练单独存储；成功回执移除对应操作及该训练的冲突标记
+workoutRecoveryStore.ts[PR7S]: F:按账户保存训练快照、不可变记组操作、草稿和冲突状态，支持导出全部或单场本机数据 | R:- | A:snapshot,enqueue,acknowledge,syncConflict,recordSyncConflict,exportRecovery | S:动作名可缺失，不参与重放正文。回执只移除对应操作及同场冲突；单场导出仅含同训练的组、草稿、冲突及匹配快照
 WorkoutHistoryPanel.tsx[EU5T]: F:展示最近十次训练并在列表内回看动作快照和实际组记录 | R:code:src/main/java/com/fitpilot/workout/controller/WorkoutController.java,code:web/src/features/workout/workout-history-panel.css | A:WorkoutHistoryPanel | S:只对完成或取消的训练按需查询详情，同一时间展开一条。摘要和详情共用失效前缀
 workout-history-panel.css[FU3T]: F:定义训练历史摘要、展开区域和组记录的窄屏换行布局 | R:code:web/src/features/workout/WorkoutHistoryPanel.tsx | A:- | S:-
 WorkoutExerciseGuide.tsx[EU5T]: F:在训练卡上展开动作要点、示意图与教学视频，提供加载和重试状态 | R:code:web/src/features/exercise/ExerciseMediaPanel.tsx,code:web/src/api/client.ts | A:WorkoutExerciseGuide | S:展开才按标准动作 ID 查询详情。收起卸载媒体和播放状态，教学读取失败不影响训练记录
@@ -896,8 +896,10 @@ workout-progress.css[FU3T]: F:定义计划进度条及动作组数布局，为�
 workoutProgress.ts[DB5T]: F:确定完成的正式组并计算每个动作、整场计划及下一待练动作的进度 | R:code:web/src/features/workout/workoutRecoveryStore.ts | A:isCompletedWorkingSet,workoutProgress | S:完成组须有完成时间且次数为正，热身组排除。总完成度按各动作目标封顶，无目标动作只计自身组数
 WorkoutCompletionPanel.tsx[EU6S]: F:显示本次训练用时、组数、同动作最重正式组对比及个人纪录状态，并提供下次训练入口 | R:code:web/src/features/workout/workoutQueries.ts,code:web/src/features/workout/workoutProgress.ts,code:src/main/java/com/fitpilot/workout/controller/WorkoutController.java | A:WorkoutCompletionPanel | S:以完成响应的训练快照统计。最重组重量相同时取次数多的一组。个人纪录待处理时有限轮询并允许手动刷新
 workout-completion.css[FU4T]: F:为练后小结的指标、同动作对比和操作区提供窄屏自适应布局 | R:code:web/src/features/workout/WorkoutCompletionPanel.tsx | A:.workout-completion | S:-
-workoutQueries.ts[IB5T]: F:封装普通开练、首练、计划进度和上次正式组，并按计划顺序计算下一练 | R:code:src/main/java/com/fitpilot/workout/controller/WorkoutController.java | A:startWorkout,startFirstWorkout,workoutPlanProgressQuery,nextPlanDay,previousSetsQuery | S:首练原样发送调用者提供的请求体和幂等键。最近完成日失效或已到计划末尾时回到第一练，计划进度随历史键失效
+workoutQueries.ts[IB5T]: F:封装普通开练、首练、计划进度、上次正式组及指定场次冲突详情，按计划顺序计算下一练 | R:code:src/main/java/com/fitpilot/workout/controller/WorkoutController.java | A:startWorkout,startFirstWorkout,workoutPlanProgressQuery,nextPlanDay,previousSetsQuery,workoutConflictQuery | S:首练原样提交调用方正文和幂等键。最近完成日失效或已到末尾时回第一练，计划进度随历史失效。冲突详情按账户和训练ID缓存并核验返回归属
 quick-set-form.css[FU4T]: F:布局快速记组区的重量步进、次数和 RPE、提交入口、状态与计时控件 | R:code:web/src/features/workout/QuickSetForm.tsx | A:.quick-set,.quick-set-form | S:记组输入、提交和计时操作保留至少 44 像素触控高度
+WorkoutSyncConflictCard.tsx[EU6T]: F:按训练显示服务器状态、结束时间和本机待确认组，提供单场重试与导出 | R:code:web/src/features/workout/workoutQueries.ts,code:web/src/features/workout/workoutRecoveryStore.ts | A:WorkoutSyncConflictCard | S:服务端组按同动作的操作UUID核对。详情不可用时仍显示本机组；时间只取服务端返回值
+workout-sync-conflict.css[FU3T]: F:定义同步冲突卡、组清单与窄屏自动换行的触控操作区样式 | R:code:web/src/features/workout/WorkoutSyncConflictCard.tsx | A:.workout-sync-conflict | S:-
 
 ===/<repository>/web/src/pages/===
 AuthPage.tsx[EU4S]: F:展示注册和登录表单，提交认证并反馈忙碌和错误状态 | R:code:web/src/auth/AuthContext.tsx | A:AuthPage | S:-
@@ -908,7 +910,7 @@ NotificationsPage.tsx[EU4T]: F:展示通知列表及未读状态，支持逐项�
 PlansPage.tsx[EU5S]: F:展示用户计划，编排预设套用、手动新建、详情、激活及活动计划开练入口 | R:code:web/src/features/plan/PlanBuilder.tsx,code:web/src/features/plan/PlanDetailPanel.tsx,code:web/src/features/plan/PlanPresetPicker.tsx,code:web/src/features/plan/activePlanQuery.ts | A:PlansPage | S:套用只初始化表单，明确保存才创建草稿；保存期间阻止切换构建器或查看详情
 ProfilePage.tsx[EU5M]: F:加载并保存用户资料和训练偏好，记录体测及显示最近数据 | R:- | A:ProfilePage | S:-
 ProgressPage.tsx[EU4S]: F:用图表呈现体重和动作负重、估算最大重量的进步趋势 | R:- | A:ProgressPage | S:-
-WorkoutsPage.tsx[EU7M]: F:编排训练选择、动作记组和教学、组编辑、同步、反馈、练后小结及历史 | R:code:web/src/features/workout/useWorkoutRecovery.ts,code:web/src/features/workout/QuickSetForm.tsx,code:web/src/features/workout/WorkoutRestTimer.tsx,code:web/src/features/workout/WorkoutCompletionPanel.tsx | A:WorkoutsPage | S:将计时置于对应动作记组区，本机保存后开始计时，补传不重开。进度包含待同步组。反馈绑定训练 ID，完成后用服务端响应展示小结。写入使历史和计划进度失效，旧训练的本机冲突可导出
+WorkoutsPage.tsx[EU7M]: F:编排开练、动作记组和教学、组编辑、单场冲突处理、反馈、练后小结及历史 | R:code:web/src/features/workout/useWorkoutRecovery.ts,code:web/src/features/workout/QuickSetForm.tsx,code:web/src/features/workout/WorkoutSyncConflictCard.tsx,code:web/src/features/workout/WorkoutCompletionPanel.tsx | A:WorkoutsPage | S:记组本机保存后开始计时，补传不重开。进度含待同步组。反馈绑定训练ID，小结用完成响应。写入使历史和计划进度失效；旧训练冲突独立显示
 
 ===/<repository>/web/src/test/===
 render.tsx[TQ3T]: F:以统一查询配置和 Provider 挂载测试组件并返回客户端 | R:- | A:renderWithQueryClient,createTestQueryClient | S:-

@@ -2,15 +2,19 @@ import { useCallback, useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { accessTokenSubject, api, ApiError } from "../../api/client";
 import type { Workout, WorkoutSetInput } from "../../api/types";
-import { clearSnapshot, drafts, enqueue, operations, RECOVERY_CHANGED, saveSnapshot, snapshot, syncConflict, withPending } from "./workoutRecoveryStore";
+import {
+  clearSnapshot, drafts, enqueue, operations, RECOVERY_CHANGED, saveSnapshot, snapshot, syncConflict, withPending,
+  type WorkoutSyncConflict,
+} from "./workoutRecoveryStore";
 import { syncWorkoutQueue } from "./syncWorkoutQueue";
+import { workoutConflictKey } from "./workoutQueries";
 
 export function useWorkoutRecovery() {
   const owner = accessTokenSubject();
   const client = useQueryClient();
   const [, refreshLocal] = useState(0);
   const [error, setError] = useState("");
-  const [syncing, setSyncing] = useState(false);
+  const [syncRequests, setSyncRequests] = useState(0);
   const [online, setOnline] = useState(navigator.onLine);
   let cached: Workout | null = null;
   let pending: ReturnType<typeof operations> = [];
@@ -50,19 +54,25 @@ export function useWorkoutRecovery() {
     retry: false,
   });
 
-  const sync = useCallback(async (manual = true) => {
+  const sync = useCallback(async (manual = true, workoutId?: number) => {
     if (!owner || accessTokenSubject() !== owner || !navigator.onLine) return;
+    setSyncRequests((count) => count + 1);
     try {
-      if (!operations(owner).length) return;
-      setSyncing(true);
-      await syncWorkoutQueue(owner, manual);
+      if (!operations(owner, workoutId).length) return;
+      await syncWorkoutQueue(owner, { retryConflicts: manual, workoutId });
       setError("");
     } catch (failure) {
       setError(failure instanceof ApiError && failure.status === 401
         ? "登录已过期，请重新登录原账户；本机记录已保留。"
         : failure instanceof Error ? failure.message : "暂时无法同步，本机记录已保留。");
-    } finally { setSyncing(false); refreshLocal((value) => value + 1); }
-  }, [owner]);
+    } finally {
+      setSyncRequests((count) => count - 1);
+      refreshLocal((value) => value + 1);
+      if (manual && accessTokenSubject() === owner) {
+        void client.invalidateQueries({ queryKey: workoutConflictKey(owner, workoutId) });
+      }
+    }
+  }, [client, owner]);
 
   // The dashboard may already have populated the query cache without running this page's queryFn.
   useEffect(() => {
@@ -107,21 +117,30 @@ export function useWorkoutRecovery() {
   const base = current && current.id !== cached?.id ? current : cached ?? current;
   const workoutPending = base ? pending.filter((op) => op.workoutId === base.id) : [];
   const workout = base ? withPending(base, workoutPending) : undefined;
-  const conflicts: { workoutId: number; message: string }[] = [];
+  const conflicts: WorkoutSyncConflict[] = [];
   let hasDraft = false;
   try {
     if (owner) {
       hasDraft = Boolean(base && drafts(owner, base.id).length);
-      for (const workoutId of new Set(pending.map((operation) => operation.workoutId))) {
+      const pendingByWorkout = new Map<number, typeof pending>();
+      for (const operation of pending) {
+        const queued = pendingByWorkout.get(operation.workoutId);
+        if (queued) queued.push(operation);
+        else pendingByWorkout.set(operation.workoutId, [operation]);
+      }
+      for (const [workoutId, queued] of pendingByWorkout) {
         const message = syncConflict(owner, workoutId);
-        if (message !== null) conflicts.push({ workoutId, message });
+        if (message !== null) conflicts.push({ workoutId, message, pending: queued });
       }
     }
   } catch (failure) { storageError ||= (failure as Error).message; }
   async function saveSet(workoutId: number, exerciseId: number, payload: WorkoutSetInput, operationId: string) {
     if (!owner || accessTokenSubject() !== owner) throw new Error("请先登录，再保存训练记录。");
-    if (!snapshot(owner) && active.data) saveSnapshot(owner, active.data);
-    enqueue(owner, workoutId, exerciseId, operationId, payload);
+    const local = snapshot(owner);
+    if (!local && active.data) saveSnapshot(owner, active.data);
+    const source = local?.id === workoutId ? local : active.data?.id === workoutId ? active.data : undefined;
+    const exerciseName = source?.exercises.find((exercise) => exercise.id === exerciseId)?.exerciseName;
+    enqueue(owner, workoutId, exerciseId, operationId, payload, exerciseName);
     void sync(false);
   }
   function finished(workoutId: number) {
@@ -129,7 +148,8 @@ export function useWorkoutRecovery() {
     client.removeQueries({ queryKey: ["previous-sets", workoutId] });
     void client.resetQueries({ queryKey: ["active-workout"] });
   }
-  return { active: { ...active, data: workout }, owner, online, syncing, sync, saveSet, finished, conflicts,
+  return { active: { ...active, data: workout }, owner, online, syncing: syncRequests > 0, sync, saveSet, finished, conflicts,
+    cached,
     pendingCount: workoutPending.length, otherPendingCount: pending.length - workoutPending.length,
     error: storageError || error, hasDraft, canFinish: online && workoutPending.length === 0 && !hasDraft && !storageError,
     isClosed: base && base.status !== "IN_PROGRESS" };
