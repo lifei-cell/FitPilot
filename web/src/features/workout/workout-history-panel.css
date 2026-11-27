@@ -46,6 +46,25 @@
   font-size: 14px;
 }
 
+.workout-history-exercises p {
+  margin: 0;
+}
+
+.workout-history-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.workout-history-pagination button,
+.workout-history-exercises .secondary-button {
+  min-height: 44px;
+}
+
 .workout-history-exercises li {
   display: flex;
   flex-wrap: wrap;

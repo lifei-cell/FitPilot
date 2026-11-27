@@ -82,8 +82,10 @@ describe("WorkoutsPage", () => {
 
     await user.click(openFirst);
     expect(await screen.findByRole("alert")).toHaveTextContent("训练详情加载失败");
+    expect(screen.queryByRole("link", { name: "让 AI 教练复盘" })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "重试加载详情" }));
     expect(await screen.findByRole("heading", { name: "卧推快照" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "让 AI 教练复盘" })).toHaveAttribute("href", "/coach?workout=9");
     expect(screen.getByText("0 kg × 12 次")).toBeInTheDocument();
     expect(screen.getByText("62.5 kg × 5 次")).toBeInTheDocument();
     expect(screen.getByText("RIR 0")).toBeInTheDocument();
@@ -94,6 +96,7 @@ describe("WorkoutsPage", () => {
 
     await user.click(screen.getByRole("button", { name: /查看 下肢训练/ }));
     expect(await screen.findByText("本次训练没有记录动作。")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "让 AI 教练复盘" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "卧推快照" })).not.toBeInTheDocument();
     expect(requested).toEqual(["9", "9", "8"]);
     await user.click(screen.getByRole("button", { name: /收起 下肢训练/ }));

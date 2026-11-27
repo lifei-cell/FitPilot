@@ -4,6 +4,7 @@ import { api } from "../../api/client";
 import type { Workout, WorkoutExercise, WorkoutPersonalRecordSummary, WorkoutSet } from "../../api/types";
 import { navigate } from "../../components/AppShell";
 import { Panel } from "../../components/PageParts";
+import { WorkoutReviewLink } from "../agent/WorkoutReviewLink";
 import { isCompletedWorkingSet, workoutProgress } from "./workoutProgress";
 import { previousSetsQuery } from "./workoutQueries";
 import "./workout-completion.css";
@@ -46,7 +47,7 @@ export function WorkoutCompletionPanel({ workout, onChooseDay }: { workout: Work
       <div className="action-row workout-completion-actions">
         <button className="primary-button compact" onClick={() => navigate("/")}>回首页查看下一练</button>
         <button className="secondary-button" onClick={onChooseDay}>选择训练日</button>
-        <button className="secondary-button" onClick={() => navigate(`/coach?workout=${workout.id}`)}>让 AI 教练复盘</button>
+        <WorkoutReviewLink workoutId={workout.id} />
       </div>
     </Panel>
   );
