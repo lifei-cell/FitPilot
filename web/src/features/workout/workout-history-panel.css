@@ -31,6 +31,16 @@
   color: #f4f7f3;
 }
 
+.workout-history-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.workout-history-content .workout-completion {
+  margin-top: 12px;
+}
+
 .workout-history-exercises {
   display: grid;
   gap: 12px;
@@ -61,6 +71,8 @@
 }
 
 .workout-history-pagination button,
+.workout-history-actions button,
+.workout-history-content .workout-completion-actions a,
 .workout-history-exercises .secondary-button {
   min-height: 44px;
 }

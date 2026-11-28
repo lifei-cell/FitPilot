@@ -4,10 +4,13 @@ import { api } from "../../api/client";
 import type { PageResult, Workout, WorkoutSummary } from "../../api/types";
 import { Empty, Panel, SectionTitle, Status } from "../../components/PageParts";
 import { WorkoutReviewLink } from "../agent/WorkoutReviewLink";
+import { WorkoutCompletionPanel } from "./WorkoutCompletionPanel";
 import "./workout-history-panel.css";
 
+type HistoryView = "detail" | "summary";
+
 export function WorkoutHistoryPanel() {
-  const [expandedId, setExpandedId] = useState<number | null>(null);
+  const [selection, setSelection] = useState<{ workoutId: number; view: HistoryView } | null>(null);
   const [page, setPage] = useState(1);
   const history = useQuery({
     queryKey: ["workout-history", "list", page],
@@ -16,8 +19,13 @@ export function WorkoutHistoryPanel() {
   const totalPages = history.data?.pages ?? 0;
 
   function changePage(next: number) {
-    setExpandedId(null);
+    setSelection(null);
     setPage(next);
+  }
+
+  function toggle(workoutId: number, view: HistoryView) {
+    setSelection((current) => current?.workoutId === workoutId && current.view === view
+      ? null : { workoutId, view });
   }
 
   return (
@@ -33,8 +41,9 @@ export function WorkoutHistoryPanel() {
         ) : history.data?.items.length ? (
           <ul className="workout-history-list" aria-label="训练历史">
             {history.data.items.map((item) => {
-              const canExpand = item.status === "COMPLETED" || item.status === "CANCELLED";
-              const expanded = canExpand && expandedId === item.id;
+              const canSummarize = item.status === "COMPLETED";
+              const canExpand = canSummarize || item.status === "CANCELLED";
+              const view = selection?.workoutId === item.id ? selection.view : null;
               const detailId = `workout-history-detail-${item.id}`;
               const date = new Date(item.startedAt).toLocaleDateString("zh-CN");
               return (
@@ -44,15 +53,24 @@ export function WorkoutHistoryPanel() {
                     <Status value={item.status} />
                     <span>{item.durationSeconds == null ? "—" : `${Math.round(item.durationSeconds / 60)} 分钟`}</span>
                     {canExpand && (
-                      <button type="button" className="secondary-button" aria-expanded={expanded}
-                        aria-controls={detailId} aria-label={`${expanded ? "收起" : "查看"} ${item.name}（${date}）详情`}
-                        onClick={() => setExpandedId(expanded ? null : item.id)}>
-                        {expanded ? "收起详情" : "查看详情"}
-                      </button>
+                      <div className="workout-history-actions">
+                        <button type="button" className="secondary-button" aria-expanded={view === "detail"}
+                          aria-controls={detailId} aria-label={`${view === "detail" ? "收起" : "查看"} ${item.name}（${date}）详情`}
+                          onClick={() => toggle(item.id, "detail")}>
+                          {view === "detail" ? "收起详情" : "查看详情"}
+                        </button>
+                        {canSummarize && (
+                          <button type="button" className="secondary-button" aria-expanded={view === "summary"}
+                            aria-controls={detailId} aria-label={`${view === "summary" ? "收起小结" : "查看小结"} ${item.name}（${date}）`}
+                            onClick={() => toggle(item.id, "summary")}>
+                            {view === "summary" ? "收起小结" : "查看小结"}
+                          </button>
+                        )}
+                      </div>
                     )}
                   </div>
-                  {canExpand && <div id={detailId} hidden={!expanded}>
-                    {expanded && <WorkoutHistoryDetail workoutId={item.id} />}
+                  {canExpand && <div id={detailId} className="workout-history-content" hidden={!view}>
+                    {view && <WorkoutHistoryDetail workoutId={item.id} view={view} />}
                   </div>}
                 </li>
               );
@@ -73,7 +91,7 @@ export function WorkoutHistoryPanel() {
   );
 }
 
-function WorkoutHistoryDetail({ workoutId }: { workoutId: number }) {
+function WorkoutHistoryDetail({ workoutId, view }: { workoutId: number; view: HistoryView }) {
   const detail = useQuery({
     queryKey: ["workout-history", "detail", workoutId],
     queryFn: ({ signal }) => api<Workout>(`/workouts/${workoutId}`, { signal }),
@@ -88,6 +106,10 @@ function WorkoutHistoryDetail({ workoutId }: { workoutId: number }) {
         onClick={() => void detail.refetch()}>重试加载详情</button>
     </>
   );
+  if (view === "summary") {
+    return detail.data.status === "COMPLETED" ? <WorkoutCompletionPanel workout={detail.data} />
+      : <p role="status">这次训练没有练后小结。</p>;
+  }
   return (
     <div className="workout-history-exercises">
       {!detail.data.exercises.length && <p>本次训练没有记录动作。</p>}

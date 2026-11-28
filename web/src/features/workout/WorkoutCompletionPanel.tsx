@@ -9,8 +9,9 @@ import { isCompletedWorkingSet, workoutProgress } from "./workoutProgress";
 import { previousSetsQuery } from "./workoutQueries";
 import "./workout-completion.css";
 
-export function WorkoutCompletionPanel({ workout, onChooseDay }: { workout: Workout; onChooseDay(): void }) {
+export function WorkoutCompletionPanel({ workout, onChooseDay }: { workout: Workout; onChooseDay?: () => void }) {
   const title = useRef<HTMLHeadingElement>(null);
+  const Heading = onChooseDay ? "h2" : "h3";
   const { items, plannedSets, completedPlannedSets } = workoutProgress(workout.exercises);
   const completedSets = items.reduce((total, item) => total + item.completed, 0);
   const comparisons = workout.exercises.flatMap((exercise) => {
@@ -23,7 +24,7 @@ export function WorkoutCompletionPanel({ workout, onChooseDay }: { workout: Work
   return (
     <Panel className="workout-completion">
       <header>
-        <h2 ref={title} tabIndex={-1}>训练已记录</h2>
+        <Heading ref={title} tabIndex={-1}>{onChooseDay ? "训练已记录" : "练后小结"}</Heading>
         <p>{workout.name}</p>
       </header>
       <dl className="workout-completion-metrics">
@@ -36,7 +37,7 @@ export function WorkoutCompletionPanel({ workout, onChooseDay }: { workout: Work
       </dl>
       {comparisons.length > 0 && (
         <section aria-label="同动作对比">
-          <h3>最重正式组对比</h3>
+          {onChooseDay ? <h3>最重正式组对比</h3> : <h4>最重正式组对比</h4>}
           <ul className="workout-completion-exercises">
             {comparisons.map(({ exercise, current }) => (
               <ExerciseComparison key={exercise.id} workoutId={workout.id} exercise={exercise} current={current} />
@@ -45,8 +46,10 @@ export function WorkoutCompletionPanel({ workout, onChooseDay }: { workout: Work
         </section>
       )}
       <div className="action-row workout-completion-actions">
-        <button className="primary-button compact" onClick={() => navigate("/")}>回首页查看下一练</button>
-        <button className="secondary-button" onClick={onChooseDay}>选择训练日</button>
+        {onChooseDay && <>
+          <button className="primary-button compact" onClick={() => navigate("/")}>回首页查看下一练</button>
+          <button className="secondary-button" onClick={onChooseDay}>选择训练日</button>
+        </>}
         <WorkoutReviewLink workoutId={workout.id} />
       </div>
     </Panel>

@@ -237,12 +237,13 @@ test("从手机练后小结发起指定训练复盘，并可移除关联", async
   expect(createdSessions).toBe(1);
 });
 
-test("从更早一页的训练记录打开对应场次的复盘", async ({ page }) => {
+test("从更早一页的训练记录重新打开练后小结并复盘", async ({ page }) => {
   await page.setViewportSize({ width: 393, height: 851 });
   await authenticated(page);
   const older = { id: 31, name: "上月力量训练", status: "COMPLETED", startedAt: "2026-09-02T08:00:00Z",
-    durationSeconds: 1500, exercises: [{ id: 312, exerciseName: "深蹲快照", sets: [
-      { id: 101, setNumber: 1, weightKg: 62.5, reps: 8 },
+    durationSeconds: 1500, exercises: [{ id: 312, exerciseName: "深蹲快照", targetSets: 3, sets: [
+      { id: 101, setNumber: 1, weightKg: 62.5, reps: 8, completedAt: "2026-09-02T08:05:00Z" },
+      { id: 102, setNumber: 2, weightKg: 65, reps: 2, isWarmup: true, completedAt: "2026-09-02T08:07:00Z" },
     ] }] };
   const cancelled = { ...older, id: 48, name: "已取消的训练", status: "CANCELLED", exercises: [] };
   const historyPages: string[] = [];
@@ -257,6 +258,10 @@ test("从更早一页的训练记录打开对应场次的复盘", async ({ page 
       return ok({ items: [pageNumber === "2" ? older : cancelled], total: 11, page: Number(pageNumber), size: 10, pages: 2 });
     }
     if (url.pathname === "/api/v1/workouts/31") return ok(older);
+    if (url.pathname === "/api/v1/workouts/31/personal-record-summary") return ok({ status: "READY", count: 2 });
+    if (url.pathname === "/api/v1/workouts/31/exercises/312/previous-sets") {
+      return ok([{ id: 100, setNumber: 1, weightKg: 60, reps: 8, completedAt: "2026-08-28T08:05:00Z" }]);
+    }
     if (url.pathname === "/api/v1/workouts/48") return ok(cancelled);
     if (request.method() === "GET" && ["/api/v1/agent/sessions", "/api/v1/agent/plan-adjustments"].includes(url.pathname)) {
       return ok({ items: [] });
@@ -272,6 +277,7 @@ test("从更早一页的训练记录打开对应场次的复盘", async ({ page 
   await list.getByRole("button", { name: /查看 已取消的训练/ }).click();
   await expect(list.getByText("本次训练没有记录动作。")).toBeVisible();
   await expect(list.getByRole("link", { name: "让 AI 教练复盘" })).toHaveCount(0);
+  await expect(list.getByRole("button", { name: /小结/ })).toHaveCount(0);
 
   await pagination.getByRole("button", { name: "下一页" }).click();
   await expect(pagination).toContainText("第 2 页 / 共 2 页");
@@ -282,6 +288,24 @@ test("从更早一页的训练记录打开对应场次的复盘", async ({ page 
   expect(historyPages).toEqual(expect.arrayContaining(["1", "2"]));
   await list.getByRole("button", { name: /查看 上月力量训练/ }).click();
   await expect(list.getByText("62.5 kg × 8 次")).toBeVisible();
+  await expect(list.getByRole("link", { name: "让 AI 教练复盘" })).toHaveAttribute("href", "/coach?workout=31");
+
+  await page.reload();
+  await pagination.getByRole("button", { name: "下一页" }).click();
+  const summaryButton = list.getByRole("button", { name: /小结 上月力量训练/ });
+  await summaryButton.click();
+  await expect(summaryButton).toHaveAttribute("aria-expanded", "true");
+  await expect(list.getByRole("heading", { name: "练后小结" })).toBeFocused();
+  await expect(list.getByText("25 分 0 秒")).toBeVisible();
+  await expect(list.getByText("计划内 1 / 3 组")).toBeVisible();
+  await expect(list.getByText("本次 62.5 kg × 8 次")).toBeVisible();
+  await expect(list.getByText("上次 60 kg × 8 次")).toBeVisible();
+  await expect(list.getByText("2 项")).toBeVisible();
+  await expect(list.getByRole("button", { name: "回首页查看下一练" })).toHaveCount(0);
+  await summaryButton.click();
+  await expect(summaryButton).toHaveAttribute("aria-expanded", "false");
+  await expect(list.getByRole("heading", { name: "练后小结" })).toHaveCount(0);
+  await summaryButton.click();
   await list.getByRole("link", { name: "让 AI 教练复盘" }).click();
   await expect(page).toHaveURL(/\/coach\?workout=31$/);
   await expect(page.getByRole("region", { name: "复盘训练" })).toContainText("上月力量训练");

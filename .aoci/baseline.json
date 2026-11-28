@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-11-19T00:38:46Z",
-  "updated_at": "2026-11-28T01:56:09Z",
+  "updated_at": "2026-11-28T02:12:45Z",
   "files": {
     ".dockerignore": {
       "role": "index",
@@ -95,9 +95,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "1ed4d2ae8e81de89df81852ff7b2b6b4fada98b0d4251d804972ae2f21b362e5",
-      "size": 148939,
-      "normalized_sha256": "1ed4d2ae8e81de89df81852ff7b2b6b4fada98b0d4251d804972ae2f21b362e5"
+      "sha256": "54e38c7950ce3c44544ebf7af54d7df4a7cbe49d74987f5a35aaeae4233ec34e",
+      "size": 149091,
+      "normalized_sha256": "54e38c7950ce3c44544ebf7af54d7df4a7cbe49d74987f5a35aaeae4233ec34e"
     },
     "aoci.database.txt": {
       "role": "index",
@@ -3173,9 +3173,9 @@
     },
     "web/e2e/quality-gates.spec.ts": {
       "role": "observe",
-      "sha256": "f1ce723a95385b3b562d714724ecfb308659835fe54f56aa47ac7d9e9dc2f0dc",
-      "size": 20649,
-      "normalized_sha256": "cdfaafef2beb9c32e0e4c4077f9b5ca093b5a64bedb82e7316ed52ec82dec0fa"
+      "sha256": "395b3572e8fee51ca4a42cba17b52e2739a57ff6eadf863e360e9e95d4f262fb",
+      "size": 22353,
+      "normalized_sha256": "a6e3840020ea6857dfe24efeb41f606888022cd59606cb755f1063a4d4c346cd"
     },
     "web/e2e/quick-set.spec.ts": {
       "role": "observe",
@@ -3509,9 +3509,9 @@
     },
     "web/src/features/workout/WorkoutCompletionPanel.tsx": {
       "role": "index",
-      "sha256": "5f7d3192243fc914dbf0636a0f6ad3b2420541358d221039ceef845c177606db",
-      "size": 4767,
-      "normalized_sha256": "5f7d3192243fc914dbf0636a0f6ad3b2420541358d221039ceef845c177606db"
+      "sha256": "0dc861a4fe257136145cf3a7b580644443d916b2938872c7c6d43cef6e797c72",
+      "size": 4955,
+      "normalized_sha256": "0dc861a4fe257136145cf3a7b580644443d916b2938872c7c6d43cef6e797c72"
     },
     "web/src/features/workout/WorkoutExerciseGuide.tsx": {
       "role": "index",
@@ -3533,9 +3533,9 @@
     },
     "web/src/features/workout/WorkoutHistoryPanel.tsx": {
       "role": "index",
-      "sha256": "739835b0d01873f20de8c0a3264116f25b3614dc5efd89446cae85c9cb6f8786",
-      "size": 5539,
-      "normalized_sha256": "739835b0d01873f20de8c0a3264116f25b3614dc5efd89446cae85c9cb6f8786"
+      "sha256": "62aae63f33f60f60dccbf87d6305908e075e58f1154c24ba69a044dd7e449e80",
+      "size": 6829,
+      "normalized_sha256": "62aae63f33f60f60dccbf87d6305908e075e58f1154c24ba69a044dd7e449e80"
     },
     "web/src/features/workout/WorkoutProgressSummary.tsx": {
       "role": "index",
@@ -3587,9 +3587,9 @@
     },
     "web/src/features/workout/workout-completion.css": {
       "role": "index",
-      "sha256": "f945827a9d1d2fa1186e5773261251feddde7317dc8443de4793404e1430fcca",
-      "size": 1175,
-      "normalized_sha256": "f945827a9d1d2fa1186e5773261251feddde7317dc8443de4793404e1430fcca"
+      "sha256": "9e360e10699515f1d8affc82362c1ac8ad0b7fc04f90e23af5ce8965e497a93e",
+      "size": 1199,
+      "normalized_sha256": "9e360e10699515f1d8affc82362c1ac8ad0b7fc04f90e23af5ce8965e497a93e"
     },
     "web/src/features/workout/workout-exercise-guide.css": {
       "role": "index",
@@ -3599,9 +3599,9 @@
     },
     "web/src/features/workout/workout-history-panel.css": {
       "role": "index",
-      "sha256": "f71c8c1e99d8810e3bde9f604c6e1454fa3297efaae25874e83c1d3334c255d1",
-      "size": 1250,
-      "normalized_sha256": "f71c8c1e99d8810e3bde9f604c6e1454fa3297efaae25874e83c1d3334c255d1"
+      "sha256": "6541b8acf5109d09dfe152b460011ef9b8244332cd839ef4185aa6c0166096b7",
+      "size": 1487,
+      "normalized_sha256": "6541b8acf5109d09dfe152b460011ef9b8244332cd839ef4185aa6c0166096b7"
     },
     "web/src/features/workout/workout-progress.css": {
       "role": "index",
