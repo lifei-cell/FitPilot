@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-11-19T00:38:46Z",
-  "updated_at": "2026-11-27T01:22:01Z",
+  "updated_at": "2026-11-28T01:56:09Z",
   "files": {
     ".dockerignore": {
       "role": "index",
@@ -95,9 +95,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "32af28804445a8852ec8c87366e02b8a2919802fc2b8062b104ae035f1982cb6",
-      "size": 148434,
-      "normalized_sha256": "32af28804445a8852ec8c87366e02b8a2919802fc2b8062b104ae035f1982cb6"
+      "sha256": "1ed4d2ae8e81de89df81852ff7b2b6b4fada98b0d4251d804972ae2f21b362e5",
+      "size": 148939,
+      "normalized_sha256": "1ed4d2ae8e81de89df81852ff7b2b6b4fada98b0d4251d804972ae2f21b362e5"
     },
     "aoci.database.txt": {
       "role": "index",
@@ -1175,9 +1175,9 @@
     },
     "scripts/README.md": {
       "role": "index",
-      "sha256": "f72c7e7f949090f51a8e758f3d8a51970e2942021b972ccfec05dc75173bc12f",
-      "size": 2204,
-      "normalized_sha256": "f72c7e7f949090f51a8e758f3d8a51970e2942021b972ccfec05dc75173bc12f"
+      "sha256": "1d2eecb14edc3b404f0f0b1e852b2295547fb4f5514fa369ffd5eeee23184a46",
+      "size": 2679,
+      "normalized_sha256": "1d2eecb14edc3b404f0f0b1e852b2295547fb4f5514fa369ffd5eeee23184a46"
     },
     "scripts/delivery/DeliveryGate.Common.psm1": {
       "role": "index",
@@ -1274,6 +1274,12 @@
       "sha256": "8c3e4a930ff292940e88bc1fb947a05720d8f4664be855da2184357345b47368",
       "size": 5979,
       "normalized_sha256": "ffed9639f74ea4fb1b0fff0814655a7faae42d868c2201f7a86a5575dfce6a95"
+    },
+    "scripts/evaluation/run-workout-review-smoke.py": {
+      "role": "index",
+      "sha256": "d9b910f4f820cd89ff26a3456ab594be656fb1bf2d4cb9578feb406f1a24c0c7",
+      "size": 7986,
+      "normalized_sha256": "d9b910f4f820cd89ff26a3456ab594be656fb1bf2d4cb9578feb406f1a24c0c7"
     },
     "scripts/evaluation/summarize_retrieval.py": {
       "role": "index",

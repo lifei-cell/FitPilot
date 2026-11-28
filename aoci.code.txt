@@ -260,7 +260,7 @@ v5-users.js[TP5T]: F:为最大 VU 池逐个创建独立身份与活动计划并�
 v5-users.test.mjs[TP5S]: F:用 Node VM 和状态化 API 桩验证 VU 隔离、重叠训练及 setup 失败 | R:code:load-test/v5-users.js,code:load-test/v5-common.js | A:- | S:-
 
 ===/<repository>/scripts/===
-README.md[SG3T]: F:按质量、开发、交付、评测和故障演练索引脚本及环境要求 | R:code:scripts/run-quality-gate.ps1 | A:- | S:-
+README.md[SG3T]: F:索引质量、开发、交付、评测和故障演练脚本并注明环境要求 | R:code:scripts/run-quality-gate.ps1,code:scripts/evaluation/run-workout-review-smoke.py | A:- | S:-
 run-quality-gate.ps1[TQ6T]: F:统一执行 Maven 与 Web 质量门禁，可分别运行后端或前端 | R:code:pom.xml,code:web/package.json | A:BackendOnly,WebOnly,QUALITY_GATE=PASS | S:两个单端开关互斥；任何子命令失败即阻断
 
 ===/<repository>/scripts/delivery/===
@@ -285,6 +285,7 @@ run-evaluations.ps1[TA5T]: F:触发 Agent 与 RAG 运维评测、轮询完成并
 run-real-model-quality.ps1[TA5T]: F:从环境读真实模型配置，执行 ACTIVE_MODEL 并保留预检及结果 | R:code:scripts/evaluation/run-evaluations.ps1 | A:EnvFile,ReportDirectory | S:仅规则回退的执行不能产生真实模型评测证据
 run-real-retrieval.ps1[TA6T]: F:校验模型和留出集、启动嵌入服务并执行检索基准与汇总 | R:code:scripts/evaluation/local_embedding_server.py,code:scripts/evaluation/summarize_retrieval.py | A:REAL_RETRIEVAL=PASS | S:要求服务健康且维度为 384；拒绝覆盖 RunId
 summarize_retrieval.py[TA4T]: F:按配置与场景汇总冻结留出检索排名、百分位和分词成本 | R:- | A:raw,summary,--holdout | S:-
+run-workout-review-smoke.py[TA5S]: F:用本地隔离 API 建合成训练，核验单场复盘的正式组事实、模型身份与只读结果并归档报告 | R:code:src/main/java/com/fitpilot/agent/application/WorkoutReviewService.java,code:src/main/java/com/fitpilot/workout/controller/WorkoutController.java | A:--base-url,--model,--report | S:仅访问回环应用；遇模型回退停止。核对旧场次和仅热身场次，拒绝覆盖报告
 
 ===/<repository>/scripts/operations/===
 invoke-failure-drills.ps1[TR5S]: F:在隔离 Compose 验证 Redis、Kafka、Elasticsearch 和可选 LLM 故障恢复 | R:code:docs/runbooks/failure-drills.md | A:IncludeLlm | S:-
