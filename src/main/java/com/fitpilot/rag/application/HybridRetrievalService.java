@@ -9,6 +9,7 @@ import com.fitpilot.rag.domain.RagTuningProfile;
 import com.fitpilot.rag.dto.RagDtos;
 import com.fitpilot.rag.embedding.EmbeddingProvider;
 import com.fitpilot.rag.infrastructure.ElasticsearchKnowledgeIndex;
+import com.fitpilot.rag.infrastructure.KnowledgeEmbeddingRepository;
 import com.fitpilot.rag.infrastructure.KnowledgeRepository;
 import com.fitpilot.rag.infrastructure.RagGovernanceRepository;
 import com.fitpilot.rag.processing.TextAnalyzer;
@@ -37,6 +38,7 @@ import java.util.HexFormat;
 public class HybridRetrievalService {
     private static final Logger log = LoggerFactory.getLogger(HybridRetrievalService.class);
     private final KnowledgeRepository repository;
+    private final KnowledgeEmbeddingRepository vectors;
     private final ElasticsearchKnowledgeIndex lexicalIndex;
     private final EmbeddingProvider embeddings;
     private final TextAnalyzer analyzer;
@@ -45,10 +47,12 @@ public class HybridRetrievalService {
     private final RagGovernanceRepository governance;
     private final EvidenceSupportGate evidenceGate;
 
-    public HybridRetrievalService(KnowledgeRepository repository, ElasticsearchKnowledgeIndex lexicalIndex,
+    public HybridRetrievalService(KnowledgeRepository repository, KnowledgeEmbeddingRepository vectors,
+                                  ElasticsearchKnowledgeIndex lexicalIndex,
                                   EmbeddingProvider embeddings, TextAnalyzer analyzer, RagProperties properties,
                                   FitPilotMetrics metrics, RagGovernanceRepository governance) {
         this.repository = repository;
+        this.vectors = vectors;
         this.lexicalIndex = lexicalIndex;
         this.embeddings = embeddings;
         this.analyzer = analyzer;
@@ -116,8 +120,11 @@ public class HybridRetrievalService {
         List<RagDtos.RetrievedContext> results = rankedParents.stream()
                 .filter(ranked -> evidenceGate.verify(query, evidenceText(ranked.context())).supported())
                 .limit(topK).map(this::toDto).toList();
-        String mode = lexicalSucceeded && vectorSucceeded ? "HYBRID_RRF"
-                : lexicalSucceeded ? "BM25_ONLY" : "VECTOR_ONLY";
+        String mode = "VECTOR_ONLY";
+        if (lexicalSucceeded) {
+            boolean vectorHits = candidates.values().stream().anyMatch(candidate -> candidate.sources.contains("VECTOR"));
+            mode = vectorSucceeded && (vectorHits || contexts.isEmpty()) ? "HYBRID_RRF" : "BM25_ONLY";
+        }
         UUID retrievalId = persistRetrieval
                 ? governance.saveRetrieval(userId, hash(query), query, normalizedCategory, mode, results) : null;
         String evidenceDecision = results.isEmpty() ? "ABSTAINED" : "SUPPORTED";
@@ -162,7 +169,7 @@ public class HybridRetrievalService {
                                   RagCorpus corpus, Map<UUID, Candidate> candidates) {
         if (profile.vectorWeight() == 0) return false;
         try {
-            List<KnowledgeModels.SearchHit> hits = repository.vectorSearch(embeddings.embed(query), category, limit, corpus);
+            List<KnowledgeModels.SearchHit> hits = vectors.search(embeddings.spaceKey(), embeddings.embed(query), category, limit, corpus);
             for (int i = 0; i < hits.size(); i++) {
                 Candidate candidate = candidates.computeIfAbsent(hits.get(i).chunkId(), Candidate::new);
                 candidate.add("VECTOR", profile.vectorWeight() * reciprocalRank(i + 1, profile.rrfK()));

@@ -18,7 +18,7 @@
         "identifier_case": "preserve_quoted_fold_unquoted_lower"
       },
       "evidence_version": "database-evidence/v1",
-      "source_snapshot_sha256": "b2d0b876295c9a100d1f3845149e293cc8e9364865de700c0603425ef2c6d441",
+      "source_snapshot_sha256": "fa1c4c0dc8f8b944af131f42abb2cd41755b951203b03848fb2bfc2060a26787",
       "tables": [
         {
           "object_ref": "database://fitpilot/public/agent_eval_result",
@@ -173,6 +173,19 @@
             "foreign_keys": "b3b9aff4c12e02e576c84d73d61d91a44a3c37fd6cb0d687ca147c42550d9358",
             "checks": "3d3e19c3d62f0a8fa100693b1e4d3639ea6372823c265eed909cfe9c7d55c4b6",
             "indexes": "f2a32099e5917f9e7b36f3fdb5959120820bb65e92b7498d85530ac9a2a641ff",
+            "partition": "38e0b9de817f645c4bec37c0d4a3e58baecccb040f5718dc069a72c7385a0bed"
+          }
+        },
+        {
+          "object_ref": "database://fitpilot/public/knowledge_chunk_embedding",
+          "table_evidence_sha256": "db711e27381f9e747b67eeb88651b2cd637f323fac1ac8fe25f62715d456d072",
+          "component_hashes": {
+            "columns": "273f24011884175c987db442d05831840f430c4162c486d3855fb66222ab8d24",
+            "primary_key": "228dd36174f12ae07ba107c1b65cb2abe1c19f708de2e779d69de6194f8bd151",
+            "unique_constraints": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "foreign_keys": "51f3c033e0b8a3eb03a02b05e4e8ab0656a023f850ba088ca5e8cc010841eee8",
+            "checks": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "indexes": "fb7e4460beffa20a91da2aa7a8d3eea84d514a46fa99638b23f3d2b5ff0b4b1a",
             "partition": "38e0b9de817f645c4bec37c0d4a3e58baecccb040f5718dc069a72c7385a0bed"
           }
         },

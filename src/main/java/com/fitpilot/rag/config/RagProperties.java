@@ -53,6 +53,7 @@ public class RagProperties {
         private String apiUrl = "";
         private String apiKey = "";
         private String model = "text-embedding-3-small";
+        private String modelRevision = "";
         private int timeoutSeconds = 10;
         public String getProvider() { return provider; }
         public void setProvider(String provider) { this.provider = provider; }
@@ -64,6 +65,8 @@ public class RagProperties {
         public void setApiKey(String apiKey) { this.apiKey = apiKey; }
         public String getModel() { return model; }
         public void setModel(String model) { this.model = model; }
+        public String getModelRevision() { return modelRevision; }
+        public void setModelRevision(String modelRevision) { this.modelRevision = modelRevision; }
         public int getTimeoutSeconds() { return timeoutSeconds; }
         public void setTimeoutSeconds(int timeoutSeconds) { this.timeoutSeconds = timeoutSeconds; }
     }

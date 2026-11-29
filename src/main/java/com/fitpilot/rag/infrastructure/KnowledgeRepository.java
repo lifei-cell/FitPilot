@@ -25,16 +25,19 @@ public class KnowledgeRepository {
     private final JdbcTemplate jdbc;
     private final NamedParameterJdbcTemplate namedJdbc;
     private final ObjectMapper json;
+    private final KnowledgeEmbeddingRepository embeddings;
 
-    public KnowledgeRepository(JdbcTemplate jdbc, NamedParameterJdbcTemplate namedJdbc, ObjectMapper json) {
+    public KnowledgeRepository(JdbcTemplate jdbc, NamedParameterJdbcTemplate namedJdbc, ObjectMapper json,
+                               KnowledgeEmbeddingRepository embeddings) {
         this.jdbc = jdbc;
         this.namedJdbc = namedJdbc;
         this.json = json;
+        this.embeddings = embeddings;
     }
 
     @Transactional
     public DocumentVersion replace(DocumentWrite document, List<KnowledgeModels.StoredChunk> chunks,
-                                   RagCorpus corpus) {
+                                   RagCorpus corpus, String spaceKey) {
         int childCount = (int) chunks.stream().filter(chunk -> "CHILD".equals(chunk.chunkType())).count();
         String metadata = writeJson(document.metadata());
         DocumentVersion written = jdbc.queryForObject("""
@@ -69,18 +72,20 @@ public class KnowledgeRepository {
                 """, UUID.randomUUID(), id, written.version(), document.title(), document.category(), document.sourceUrl(),
                 document.sourceLicense(), document.publisher(), document.trustLevel(), document.effectiveFrom(),
                 document.expiresAt(), document.format(), document.contentHash(), document.rawContent(), metadata);
-        for (KnowledgeModels.StoredChunk chunk : chunks) insertChunk(id, chunk);
+        for (KnowledgeModels.StoredChunk chunk : chunks) {
+            insertChunk(id, chunk);
+            if (chunk.embedding() != null) embeddings.insert(chunk.id(), spaceKey, chunk.embedding());
+        }
         return written;
     }
 
     private void insertChunk(UUID documentId, KnowledgeModels.StoredChunk chunk) {
         jdbc.update("""
                 INSERT INTO knowledge_chunk(id, document_id, parent_chunk_id, chunk_type, ordinal, heading,
-                  content, lexical_text, embedding, char_count)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?::vector, ?)
+                  content, lexical_text, char_count)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, chunk.id(), documentId, chunk.parentChunkId(), chunk.chunkType(), chunk.ordinal(),
-                chunk.heading(), chunk.content(), chunk.lexicalText(),
-                chunk.embedding() == null ? null : vectorLiteral(chunk.embedding()), chunk.content().length());
+                chunk.heading(), chunk.content(), chunk.lexicalText(), chunk.content().length());
     }
 
     public Optional<KnowledgeModels.Document> findDocument(UUID id, RagCorpus corpus) {
@@ -162,23 +167,6 @@ public class KnowledgeRepository {
                 document.id(), document.version());
     }
 
-    public List<KnowledgeModels.SearchHit> vectorSearch(float[] embedding, String category, int limit,
-                                                        RagCorpus corpus) {
-        String vector = vectorLiteral(embedding);
-        String categoryFilter = category == null || category.isBlank() ? null : category;
-        return jdbc.query("""
-                SELECT c.id, 1 - (c.embedding <=> ?::vector) AS score
-                FROM knowledge_chunk c JOIN knowledge_document d ON d.id=c.document_id
-                WHERE c.chunk_type='CHILD' AND c.embedding IS NOT NULL
-                  AND d.corpus_scope=? AND d.lifecycle_status='ACTIVE'
-                  AND (CAST(? AS text) IS NULL OR LOWER(d.category)=LOWER(?))
-                  AND (d.effective_from IS NULL OR d.effective_from<=CURRENT_TIMESTAMP)
-                  AND (d.expires_at IS NULL OR d.expires_at>CURRENT_TIMESTAMP)
-                ORDER BY c.embedding <=> ?::vector LIMIT ?
-                """, (rs, row) -> new KnowledgeModels.SearchHit(rs.getObject(1, UUID.class), rs.getDouble(2)),
-                vector, corpus.key(), categoryFilter, categoryFilter, vector, limit);
-    }
-
     public Map<UUID, KnowledgeModels.ChunkContext> contexts(List<UUID> chunkIds, RagCorpus corpus) {
         if (chunkIds.isEmpty()) return Map.of();
         List<KnowledgeModels.ChunkContext> rows = namedJdbc.query("""
@@ -245,15 +233,6 @@ public class KnowledgeRepository {
     private Map<String, String> readMetadata(String value) {
         try { return json.readValue(value, new TypeReference<>() {}); }
         catch (Exception exception) { throw new IllegalStateException("invalid stored metadata", exception); }
-    }
-
-    private String vectorLiteral(float[] vector) {
-        StringBuilder value = new StringBuilder(vector.length * 12).append('[');
-        for (int i = 0; i < vector.length; i++) {
-            if (i > 0) value.append(',');
-            value.append(Float.toString(vector[i]));
-        }
-        return value.append(']').toString();
     }
 
     public record DocumentWrite(

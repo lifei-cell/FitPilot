@@ -33,6 +33,8 @@ public final class RagDtos {
             LocalDateTime effectiveFrom, LocalDateTime expiresAt, int parentChunks, int childChunks,
             LocalDateTime updatedAt, LocalDateTime indexedAt) {}
 
+    public record DocumentEmbeddingView(UUID documentId, int documentVersion, String spaceKey, int writtenChunks) {}
+
     public record SearchResponse(
             UUID retrievalId, String query, String retrievalMode, String embeddingProvider, int candidateCount,
             List<RetrievedContext> contexts, String evidenceDecision, String evidenceReason) {

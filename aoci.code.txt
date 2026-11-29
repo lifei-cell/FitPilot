@@ -2,7 +2,7 @@
 
 ===/<repository>/===
 .dockerignore[FV3T]: F:排除后端镜像构建上下文中的本地产物、环境文件和前端及 Pi 依赖目录 | R:code:Dockerfile | A:- | S:-
-.env.example[FC5T]: F:提供本地 Compose 的数据库、凭证、限流、缓存、事件、LLM 和 RAG 环境变量样例 | R:- | A:EMBEDDING_PROVIDER,LLM_ENABLED | S:OpenAI 兼容 embedding 需返回 384 维
+.env.example[FC5T]: F:提供本地 Compose 的数据库、凭证、缓存、事件、LLM 和 RAG 变量样例 | R:- | A:EMBEDDING_PROVIDER,EMBEDDING_MODEL_REVISION,LLM_ENABLED | S:OpenAI 兼容向量固定 384 维，同名权重切换须更新版本配置
 .gitattributes[FQ5T]: F:固定实验原始证据和 AOCI 资产的跨平台检出字节 | R:- | A:docs/performance/evidence/**/*.json,aoci.txt,aoci.*.txt,.aoci/database/evidence/**/*.json | S:AOCI 按实际文件字节校验卷及证据摘要，Windows 自动转 CRLF 会使校验失败
 .gitignore[FV3T]: F:忽略本地构建、环境、证据输出和机器绑定的 Codex 配置 | R:- | A:.codex/config.toml | S:-
 .gitleaks.toml[FS4T]: F:沿用默认泄露规则并按路径豁免合成 JWT 及证据清单的 SHA-256 | R:- | A:Gitleaks allowlists | S:-
@@ -11,7 +11,7 @@ AGENTS.md[SG5S]: F:规定 AOCI 会话加载、证据约束、机器批次和任�
 Dockerfile[OV6T]: F:用两阶段镜像构建后端 JAR，以非 root 用户运行 Java 21 服务 | R:code:pom.xml | A:8080,9091 | S:容器存活检查走独立管理端口的 Actuator
 README.md[SG6M]: F:介绍力量训练、弱网恢复和 AI 教练的功能，并提供架构、本地启动、测试和交付证据入口 | R:code:docs/project-structure.md,code:docker-compose.yml,code:integrations/pi-coach/README.md,code:docs/runbooks/release-rollback.md | A:- | S:CI 与镜像发布证据绑定各自提交；移动浏览器自动化之外仍需真机验收，生产另走手动交付门禁
 docker-compose.dual-instance.yml[TR5T]: F:以共享 PostgreSQL、Redis 和 Kafka 的两个后端实例重放事件恢复场景 | R:code:docker-compose.yml,code:scripts/operations/run-dual-instance-event-recovery.ps1 | A:app-a,app-b | S:关闭缓存、限流和 AI，缩短 Outbox 轮询与领取超时以隔离实验
-docker-compose.yml[OV7M]: F:启动 FitPilot 本地应用、数据依赖，以及可选观测与故障模拟服务 | R:code:Dockerfile,code:.env.example | A:observability,fault | S:Kafka 禁用自动建主题并分别广播容器内外地址
+docker-compose.yml[OV7M]: F:启动 FitPilot 本地应用、数据依赖、可选观测及故障服务，并向应用转发嵌入模型版本 | R:code:Dockerfile,code:.env.example | A:observability,fault,EMBEDDING_MODEL_REVISION | S:Kafka 禁用自动建主题并分别广播容器内外地址
 pom.xml[FV7S]: F:管理 Java 21 Spring Boot 4 后端依赖、打包、测试、覆盖率和 SBOM 门禁 | R:code:src/main/resources/application.yml,code:src/test/java/com/fitpilot/quality/ZeroSkippedTestsGate.java | A:mvn verify | S:Jackson 2 兼容模块配合 MVC 配置保留既有 API 序列化。全局行覆盖率至少 60%，核心包至少 70%，跳过测试另行阻断
 docker-compose.pi.yml[OV6T]: F:将本地应用的主模型端点指向宿主机 Pi 适配器 | R:code:docker-compose.yml,code:integrations/pi-coach/src/server.mjs | A:FITPILOT_PI_MODEL,FITPILOT_PI_BRIDGE_KEY,FITPILOT_PI_PORT | S:后端取消端口发布，Web 绑定回环地址。单次适配器截止早于 Java 请求截止，叠加层关闭同端点重试
 
@@ -103,7 +103,7 @@ project-structure.md[SG4T]: F:定义 Maven 后端、独立 Web、模块边界、
 ===/<repository>/docs/architecture/===
 v1-performance.md[SP5T]: F:说明 V1 缓存、Redis 幂等、限流和故障降级读写契约 | R:code:docs/release/short-ttl-cache-consistency.md | A:- | S:缓存读与限流冷却后分别单探测。L2 失效仍尝试删除，陈旧窗口从最后一次旧值回填算
 v2-events.md[SM5T]: F:说明 Workout/PR 事件的 Outbox、Inbox、死信和恢复契约 | R:code:docs/release/outbox-claim-ownership.md | A:fitness.workout.completed,fitness.personal-record.created | S:-
-v3-rag.md[SA5T]: F:说明带引用的混合检索、知识文档生命周期及线上和评测语料隔离 | R:code:src/main/resources/db/migration/V22__isolate_rag_evaluation_corpora.sql,code:docs/runbooks/release-rollback.md | A:- | S:V22 先停旧后端及评测，旧词法条目重建前由范围过滤排除，向量仍可召回线上文档
+v3-rag.md[SA5S]: F:说明带引用的混合检索、语料隔离以及嵌入模型预热、切换和回退流程 | R:code:src/main/resources/db/migration/V22__isolate_rag_evaluation_corpora.sql,code:src/main/resources/db/migration/V24__isolate_knowledge_embedding_spaces.sql,code:docs/runbooks/release-rollback.md | A:/reembed,EMBEDDING_MODEL_REVISION | S:V22 须停旧后端和评测。V24 滚动发布时保持当前模型配置，旧代码完全退出后再切换；准备期更新的文档要补算
 v4-agent.md[SA5T]: F:说明单 Agent 工作流的编排分工、工具授权、确认及审计边界 | R:code:docs/architecture/v5-production.md | A:RULE_WORKFLOW | S:未确认零业务写；确认只创建草稿并受身份及重放规则约束
 v5-production.md[SG5T]: F:描述模型网关、评测生命周期、观测与容器交付门禁 | R:code:docs/architecture/v4-agent.md,code:docs/runbooks/release-rollback.md,code:src/main/java/com/fitpilot/infrastructure/scheduling/BackgroundSchedulingConfig.java | A:- | S:评测心跳和恢复不使用普通后台调度池。模型不拥有授权和写入权，发布证据需区分本机与生产环境
 v6-ai-product.md[SA5T]: F:说明 V6 持久会话、可解释计划调整、产品指标和 RAG 治理 | R:code:docs/release/ai-product-value-metrics-validation.md | A:- | S:保留期跳过有效待确认动作。进阶需可比较的训练量及已提交的个人纪录消费回执
@@ -577,19 +577,20 @@ PersonalRecordRepository.java[PB6T]: F:提供个人纪录投影锁、来源去�
 
 ===/<repository>/src/main/java/com/fitpilot/rag/application/===
 EvidenceSupportGate.java[KA7S]: F:用查询锚点覆盖、数值和特定事实检查决定文段是否支持作答 | R:code:src/main/java/com/fitpilot/rag/processing/TextAnalyzer.java | A:verify | S:特定事实缺失先拒绝，主题相似度不能越过该检查
-HybridRetrievalService.java[AA8M]: F:在指定语料范围融合双路检索，按父块重排后经证据门槛返回引用 | R:code:src/main/java/com/fitpilot/rag/application/EvidenceSupportGate.java,code:src/main/java/com/fitpilot/rag/infrastructure/KnowledgeRepository.java,code:src/main/java/com/fitpilot/rag/infrastructure/ElasticsearchKnowledgeIndex.java | A:search,searchOffline | S:线上固定 live 范围，回读候选上下文也校验范围。单路失败降级，两路失败返回不可用。离线检索不写入反馈快照
+HybridRetrievalService.java[AA8M]: F:在隔离语料内融合词法与同模型空间向量候选，按父块重排并经证据门槛返回引用 | R:code:src/main/java/com/fitpilot/rag/application/EvidenceSupportGate.java,code:src/main/java/com/fitpilot/rag/infrastructure/KnowledgeRepository.java,code:src/main/java/com/fitpilot/rag/infrastructure/KnowledgeEmbeddingRepository.java,code:src/main/java/com/fitpilot/rag/infrastructure/ElasticsearchKnowledgeIndex.java | A:search,searchOffline | S:线上固定 live 范围，回读候选上下文仍验范围。无向量命中且有词法上下文时用 BM25_ONLY，两路失败返回不可用。离线检索不写反馈快照
 KnowledgeIndexingService.java[AR7T]: F:协调指定文档版本的索引领取、词法发布、结果回写与定时恢复 | R:code:src/main/java/com/fitpilot/rag/infrastructure/KnowledgeRepository.java,code:src/main/java/com/fitpilot/rag/infrastructure/ElasticsearchKnowledgeIndex.java,code:src/main/java/com/fitpilot/rag/infrastructure/RagGovernanceRepository.java | A:indexNow,reindex | S:发布在领取事务结束后执行，成功和失败回写丢失领取权时均不更新当前文档。手动重建也须领取同一版本
-KnowledgeIngestionService.java[AA7S]: F:校验并分块嵌入知识文档，编排保存、索引、删除与恢复 | R:code:src/main/java/com/fitpilot/rag/infrastructure/KnowledgeRepository.java,code:src/main/java/com/fitpilot/rag/application/KnowledgeIndexingService.java | A:ingest,reindex,delete,restore | S:线上运维访问固定 live 范围，评测写入和删除绑定自身范围。索引使用落库返回的准确版本，恢复创建新版本
+KnowledgeIngestionService.java[AA7S]: F:校验分块并按当前模型空间嵌入知识文档，编排保存、索引、删除与恢复 | R:code:src/main/java/com/fitpilot/rag/infrastructure/KnowledgeRepository.java,code:src/main/java/com/fitpilot/rag/application/KnowledgeIndexingService.java,code:src/main/java/com/fitpilot/rag/application/KnowledgeEmbeddingService.java | A:ingest,reindex,delete,restore | S:线上运维使用 live，评测写入和删除限自身范围。词法发布使用落库返回的版本，恢复创建新版本，单纯 reindex 不重算向量
 RagExperimentCatalog.java[AA4T]: F:枚举离线反馈对照使用的分块、融合权重与重排策略 | R:code:src/main/java/com/fitpilot/rag/domain/RagTuningProfile.java | A:profiles | S:-
 RagFeedbackService.java[AA6T]: F:校验检索反馈并从审核结果产生评测样本和版本化来源 | R:code:src/main/java/com/fitpilot/rag/infrastructure/RagGovernanceRepository.java | A:submit,review,evaluationCorpus,evaluationDocument | S:审核通过须给出正确来源。样本无类别时仍可按来源选择语料，冻结版本从线上修订读取
+KnowledgeEmbeddingService.java[AA7T]: F:为运维指定的线上文档补算当前模型版本缺失的子块向量 | R:code:src/main/java/com/fitpilot/rag/infrastructure/KnowledgeEmbeddingRepository.java,code:src/main/java/com/fitpilot/rag/embedding/EmbeddingProvider.java | A:refresh,chunkText | S:推理发生在事务外，提交时按文档版本和生命周期重新校验。补算复用原分块标识和摄取的文本拼接，不推进文档版本
 
 ===/<repository>/src/main/java/com/fitpilot/rag/config/===
-RagProperties.java[FA5S]: F:定义 RAG 服务、嵌入、分块、检索和索引配置 | R:- | A:fitpilot.rag | S:数据库向量维度固定 384；子块重叠必须小于子块长度
+RagProperties.java[FA5S]: F:定义 RAG 服务、嵌入模型版本、分块、检索和索引配置 | R:code:src/main/resources/application.yml | A:fitpilot.rag,embedding.model-revision | S:数据库向量维度固定 384；子块重叠必须小于子块长度
 
 ===/<repository>/src/main/java/com/fitpilot/rag/controller/===
 RagFeedbackController.java[EA4T]: F:让已认证用户为某次检索提交答案或引用反馈 | R:code:src/main/java/com/fitpilot/rag/application/RagFeedbackService.java | A:PUT /api/v1/rag/retrievals/{retrievalId}/feedback | S:-
 RagFeedbackOperationsController.java[EA4T]: F:暴露运维反馈队列、审核与汇总接口 | R:code:src/main/java/com/fitpilot/rag/application/RagFeedbackService.java | A:/api/v1/operations/rag/feedback | S:-
-RagOperationsController.java[EA5T]: F:提供知识文档摄取、清单、索引重试、版本恢复和删除状态 | R:code:src/main/java/com/fitpilot/rag/application/KnowledgeIngestionService.java | A:/api/v1/operations/rag/documents | S:-
+RagOperationsController.java[EA5T]: F:提供知识文档摄取、清单、词法重建、向量补算、版本恢复及删除运维接口 | R:code:src/main/java/com/fitpilot/rag/application/KnowledgeIngestionService.java,code:src/main/java/com/fitpilot/rag/application/KnowledgeEmbeddingService.java | A:/api/v1/operations/rag/documents,/{id}/reembed | S:补算使用当前实例模型空间，出现文档换版竞争时返回冲突
 RagSearchController.java[EA5T]: F:为认证用户公开按问题、候选数和类别发起检索的接口 | R:code:src/main/java/com/fitpilot/rag/application/HybridRetrievalService.java | A:GET /api/v1/rag/search | S:-
 
 ===/<repository>/src/main/java/com/fitpilot/rag/domain/===
@@ -598,17 +599,18 @@ RagTuningProfile.java[DA5T]: F:固定离线检索分块、RRF 和重排参数并
 RagCorpus.java[DA6T]: F:建模线上知识语料及一次评测使用的独立语料范围 | R:code:src/main/resources/db/migration/V22__isolate_rag_evaluation_corpora.sql | A:LIVE,evaluation,key | S:评测每次分配完整随机 UUID 以隔离同一运行的重试，键格式必须和数据库及词法索引一致
 
 ===/<repository>/src/main/java/com/fitpilot/rag/dto/===
-RagDtos.java[CA5T]: F:定义知识文档、检索引用、生命周期与反馈的 API 校验和响应 | R:- | A:IngestDocumentRequest,SearchResponse,Citation,FeedbackRequest | S:-
+RagDtos.java[CA5T]: F:定义知识摄取、生命周期、向量补算、检索引用与反馈的 API 数据合同 | R:- | A:IngestDocumentRequest,DocumentEmbeddingView,SearchResponse,Citation,FeedbackRequest | S:writtenChunks 只计本次新写入的向量
 
 ===/<repository>/src/main/java/com/fitpilot/rag/embedding/===
-EmbeddingProvider.java[IA4T]: F:定义将文本转成浮点向量的服务接口与供应商标识 | R:- | A:embed,name | S:-
-LocalHashingEmbeddingProvider.java[KA5T]: F:通过 FNV-1a 对中英文词元做确定性特征哈希并归一化 | R:code:src/main/java/com/fitpilot/rag/processing/TextAnalyzer.java | A:local-hashing-v1 | S:-
-OpenAiCompatibleEmbeddingProvider.java[IA6T]: F:调用 OpenAI 兼容嵌入端点并验证服务响应的向量尺寸 | R:code:src/main/java/com/fitpilot/rag/config/RagProperties.java | A:embed | S:启动要求端点和密钥；响应维度必须匹配配置
+EmbeddingProvider.java[IA4T]: F:声明文本向量计算、供应商显示名和供向量匹配的兼容空间标识 | R:- | A:embed,name,spaceKey | S:spaceKey 按向量可比较性生成，同维度不代表同一空间
+LocalHashingEmbeddingProvider.java[KA5T]: F:对中英文词元执行 FNV-1a 特征哈希和归一化，提供确定性本地 Embedding | R:code:src/main/java/com/fitpilot/rag/processing/TextAnalyzer.java | A:local-hashing-v1,spaceKey | S:空间标识包含算法版本及向量维度
+OpenAiCompatibleEmbeddingProvider.java[IA6T]: F:调用兼容端点、校验向量维度并生成对应模型空间的稳定标识 | R:code:src/main/java/com/fitpilot/rag/config/RagProperties.java | A:embed,spaceKey | S:请求配置在实例构造时固定。空间摘要绑定端点、模型、显式版本和维度，凭证轮换不改变摘要
 
 ===/<repository>/src/main/java/com/fitpilot/rag/infrastructure/===
 ElasticsearchKnowledgeIndex.java[IA8M]: F:发布和删除固定槽位的版本化分块并按语料范围执行 BM25 | R:code:src/main/java/com/fitpilot/rag/application/KnowledgeIndexingService.java,code:src/main/java/com/fitpilot/rag/domain/KnowledgeModels.java | A:ensureIndex,publish,search,deleteDocument | S:候选按 corpusScope 精确过滤，未重建的无范围旧条目不参与检索。槽位使用 external_gte 和墓碑防迟到覆盖，历史无槽位清理限文档和版本并检查响应
-KnowledgeRepository.java[PA8M]: F:在 PostgreSQL 管理语料文档、版本化分块与向量检索 | R:code:src/main/resources/db/migration/V21__fence_knowledge_index_versions.sql,code:src/main/resources/db/migration/V22__isolate_rag_evaluation_corpora.sql | A:replace,claimIndexing,markIndexed,vectorSearch,contexts,requestDelete | S:摄取按范围与外部 ID 原子换版并保留最大槽位，撤销旧删除。索引领取与分块同事务，回写匹配版本与令牌。向量召回及回读均过滤范围、生命周期和有效期
+KnowledgeRepository.java[PA8M]: F:持久化语料文档及版本化分块，协调向量写入与词法索引领取、回写和删除 | R:code:src/main/resources/db/migration/V21__fence_knowledge_index_versions.sql,code:src/main/resources/db/migration/V22__isolate_rag_evaluation_corpora.sql,code:src/main/java/com/fitpilot/rag/infrastructure/KnowledgeEmbeddingRepository.java | A:replace,claimIndexing,markIndexed,contexts,requestDelete | S:按范围与外部 ID 原子换版和保存分块向量，保留最大槽位并撤销旧删除。词法回写核对文档版本与领取令牌；引用回读按范围、状态及有效期校验
 RagGovernanceRepository.java[PA7M]: F:保存检索反馈、文档修订和删除任务，为反馈样本提供版本化语料 | R:code:src/main/resources/db/migration/V21__fence_knowledge_index_versions.sql,code:src/main/resources/db/migration/V22__isolate_rag_evaluation_corpora.sql | A:saveRetrieval,evaluationCorpus,revision,review,claimDeletionTasks,deletionSucceeded | S:反馈语料和版本只取 live。删除回写按版本和尝试次数校验，成功先锁文档再更新任务；反馈重提交使相关动态样本失效
+KnowledgeEmbeddingRepository.java[PA8T]: F:持久化分块在各模型空间的向量并执行空间内的精确余弦召回 | R:database://fitpilot/public/knowledge_chunk_embedding,code:src/main/java/com/fitpilot/rag/infrastructure/KnowledgeRepository.java | A:search,missing,storeIfCurrent | S:先物化匹配空间、语料及有效期的集合，再计算距离。补算与换版及删除共用文档行锁，晚到结果不能写到其他版本；重复写入由复合键去重
 
 ===/<repository>/src/main/java/com/fitpilot/rag/processing/===
 DocumentParser.java[KA4T]: F:将 Markdown 归一化并按标题提取内容段，纯文本保留为单段 | R:- | A:parse | S:-
@@ -666,7 +668,7 @@ WorkoutRepository.java[PB8S]: F:持久化训练快照和组，查询指定计划
 
 ===/<repository>/src/main/resources/===
 application-prod.yml[FO4T]: F:在生产 profile 关闭 API 文档并独立暴露健康、信息和指标 | R:- | A:MANAGEMENT_SERVER_PORT | S:-
-application.yml[FG7M]: F:配置 PostgreSQL、Redis、Kafka、Flyway、认证、观测、AI 与性能开关 | R:code:pom.xml,code:src/main/resources/application-prod.yml,code:src/main/java/com/fitpilot/llm/application/PromptRegistry.java | A:application.yml,LLM_PROMPT_VERSION,OTEL_TRACING_EXPORT_ENABLED | S:MVC 优先 Jackson 2 并省略空字段。OTLP 追踪导出与外部 LLM 默认关闭。提示版本默认 v5.3 并启用 RAG 证据门槛。Kafka 使用 record ack 与 read_committed
+application.yml[FG7M]: F:配置 PostgreSQL、Redis、Kafka、Flyway、认证、观测、AI 及性能开关 | R:code:pom.xml,code:src/main/resources/application-prod.yml,code:src/main/java/com/fitpilot/llm/application/PromptRegistry.java | A:application.yml,LLM_PROMPT_VERSION,OTEL_TRACING_EXPORT_ENABLED,EMBEDDING_MODEL_REVISION | S:MVC 优先 Jackson 2 并省略空字段。OTLP 导出与外部 LLM 默认关闭。提示版本默认 v5.3，启用 RAG 证据门槛；Kafka 使用 record ack 与 read_committed
 
 ===/<repository>/src/main/resources/db/migration/===
 V10__enforce_single_active_workout.sql[FD6T]: F:以部分唯一索引强制每个用户最多一个进行中训练 | R:- | A:uk_workout_one_in_progress | S:-
@@ -692,6 +694,7 @@ V9__strengthen_rag_evaluation_truth.sql[FD4T]: F:在 RAG 样本结果保存期�
 V21__fence_knowledge_index_versions.sql[FD7T]: F:迁移知识索引领取令牌、分块槽位数量上限和删除任务版本 | R:code:src/main/resources/db/migration/V14__add_rag_governance_feedback.sql | A:knowledge_document.index_claim_token,knowledge_document.index_slot_count,rag_deletion_task.document_version | S:从现存子块回填槽位。索引及删除旧进行中任务重新排队，已恢复文档的遗留删除任务移除
 V22__isolate_rag_evaluation_corpora.sql[FD7T]: F:建立知识文档语料范围并隔离旧评测文档 | R:database://fitpilot/public/knowledge_document,code:src/main/java/com/fitpilot/rag/infrastructure/ElasticsearchKnowledgeIndex.java | A:corpus_scope,uk_knowledge_document_corpus_external | S:识别当前或历史修订中的运行标记，并与旧外部 ID 匹配。线上活跃文档清除旧领取并排队重建词法索引
 V23__index_workout_completion_outbox_lookup.sql[FD5T]: F:为按训练标识查询完成事件并关联消费回执提供部分覆盖索引 | R:database://fitpilot/public/outbox_event,code:src/main/java/com/fitpilot/agent/adjustment/TrainingAdjustmentRepository.java | A:idx_outbox_workout_completion | S:索引谓词必须匹配 Workout 聚合和 WorkoutCompletedEvent 类型
+V24__isolate_knowledge_embedding_spaces.sql[FD7T]: F:新增允许同一知识子块并存不同模型向量的存储表 | R:database://fitpilot/public/knowledge_chunk_embedding,code:src/main/resources/db/migration/V4__add_hybrid_rag.sql | A:knowledge_chunk_embedding,idx_knowledge_chunk_embedding_space | S:旧向量来源未知，迁移保留原始列字节但不推断模型空间或回填
 
 ===/<repository>/src/main/resources/eval/===
 agent-v1.jsonl[TA4S]: F:分行定义 150 个 Agent 评测输入与预期工具、意图和禁止项 | R:code:src/main/java/com/fitpilot/evaluation/application/EvaluationDatasetLoader.java | A:- | S:-
@@ -706,7 +709,7 @@ FitPilotAgentProductMetricsIT.java[TO5M]: F:以数据库构造用户、建议、
 FitPilotApiIT.java[TG7L]: F:用真实 PostgreSQL 和 Redis 验证核心接口、鉴权缓存、Agent 确认与单场复盘、评测、首练和训练恢复 | R:code:src/main/java/com/fitpilot/workout/controller/WorkoutController.java,code:src/main/java/com/fitpilot/workout/application/RecoverableSetService.java,code:src/main/java/com/fitpilot/agent/application/AgentOrchestrator.java | A:firstSessionActivatesAndStartsAtomicallyWithDurableReplay,reviewsOnlyTheSelectedCompletedWorkoutWithoutProposingChanges | S:隔离认证限流来源。清 Redis 核对首练回放与回滚及组回执重放。复盘核对选定场次、归属与终态限制，且无待确认动作
 FitPilotEventFlowIT.java[TM6S]: F:用真实 Kafka、Redis 和 PostgreSQL 验证训练完成事件、纪录统计接口和投影幂等 | R:code:src/main/java/com/fitpilot/infrastructure/events/WorkoutCompletedEventHandler.java | A:relaysWorkoutAndProjectsPrAnalyticsAndNotificationsIdempotently | S:接口断言等待真实消费完成后读取 READY 计数，再重投事件核对纪录与通知不重复
 FitPilotLlmFlowIT.java[TA5S]: F:用回环模型桩回归主备切换、规则降级、调用审计和单场复盘的全场证据 | R:code:src/main/java/com/fitpilot/llm/infrastructure/OpenAiCompatibleClient.java,code:src/main/java/com/fitpilot/agent/application/WorkoutReviewService.java | A:primaryFallbackAndRuleFallbackRemainSafeAndAudited,reviewSendsOnlyTheSelectedWorkoutFactsToTheModel | S:每例隔离熔断。复盘验证第十三个动作仍参与全场聚合，已截断明细、热身和私人备注不会污染相应指标或模型上下文，且不调用意图分类
-FitPilotRagFlowIT.java[TA7M]: F:用真实 PostgreSQL 和 Elasticsearch 验证双路检索、评测语料隔离及版本恢复 | R:code:src/main/java/com/fitpilot/rag/infrastructure/KnowledgeRepository.java,code:src/main/java/com/fitpilot/rag/infrastructure/ElasticsearchKnowledgeIndex.java | A:- | S:三个范围共享外部 ID 和类别，验证无类别查询及反馈过滤。重放旧领取并清理无范围旧分块。验证手动重建和指定文档删除栅栏前先等后台删除队列清空
+FitPilotRagFlowIT.java[TA7L]: F:用真实 PostgreSQL 与 Elasticsearch 验证混合检索、向量补算、评测隔离及文档版本恢复 | R:code:src/main/java/com/fitpilot/rag/infrastructure/KnowledgeRepository.java,code:src/main/java/com/fitpilot/rag/infrastructure/ElasticsearchKnowledgeIndex.java,code:src/main/java/com/fitpilot/rag/application/KnowledgeEmbeddingService.java | A:ingestsSearchesReindexesAndDeletesKnowledgeWithCitations | S:清空所选文档的模型向量后验证 BM25 引用仍指向原分块，补算保持文档版本且重复调用不多写。三种范围共享外部标识和类别，验证无类别查询及反馈过滤；指定删除的并发用例先排空后台删除队列
 FitPilotRedisDegradationIT.java[TR5T]: F:在 Redis 连接拒绝时验证 readiness、数据库回源和并发本地限流 | R:code:src/main/java/com/fitpilot/infrastructure/performance/TwoLevelCache.java,code:src/main/java/com/fitpilot/infrastructure/performance/ApiRateLimitInterceptor.java | A:- | S:以真实 PostgreSQL 校验 24 个不同动作的响应与降级头并保持 15 秒批请求上限
 
 ===/<repository>/src/test/java/com/fitpilot/agent/adjustment/===
@@ -792,12 +795,13 @@ ZeroSkippedTestsGateTest.java[TQ4T]: F:验证零跳过校验器接受正常套�
 
 ===/<repository>/src/test/java/com/fitpilot/rag/application/===
 EvidenceSupportGateTest.java[TA6S]: F:对冻结样本验证无答案拒答、可回答回归及数值证据检查 | R:code:src/main/java/com/fitpilot/rag/application/EvidenceSupportGate.java,code:src/test/resources/retrieval/hard-negatives-v2.json | A:- | S:先核验 v2 留出文件固定散列
-HybridRetrievalServiceTest.java[TA6S]: F:验证单路关闭与失败、范围传递、重排权重及线上反馈快照 | R:code:src/main/java/com/fitpilot/rag/application/HybridRetrievalService.java | A:- | S:离线配置用同一评测范围调用两个召回通道及上下文回读，且不写反馈记录
+HybridRetrievalServiceTest.java[TA6S]: F:验证检索通道禁用与失败、模型空间及语料范围传递、候选排序和在线反馈快照 | R:code:src/main/java/com/fitpilot/rag/application/HybridRetrievalService.java | A:- | S:离线检索把同一评测范围传入召回和回读，且不写反馈；向量查询使用供应商空间标识
 RagExperimentCatalogTest.java[TA4T]: F:验证离线策略覆盖分块、RRF 权重与三种重排策略 | R:code:src/main/java/com/fitpilot/rag/application/RagExperimentCatalog.java | A:- | S:-
 RagFeedbackServiceTest.java[TA5T]: F:验证反馈 owner、原检索引用及审核正确来源约束 | R:code:src/main/java/com/fitpilot/rag/application/RagFeedbackService.java | A:- | S:-
 
 ===/<repository>/src/test/java/com/fitpilot/rag/embedding/===
 LocalHashingEmbeddingProviderTest.java[TA4T]: F:验证中英文哈希嵌入的确定性、384 维和单位范数 | R:code:src/main/java/com/fitpilot/rag/embedding/LocalHashingEmbeddingProvider.java | A:- | S:-
+OpenAiCompatibleEmbeddingProviderTest.java[TA4T]: F:验证同维度模型空间标识在端点、版本或模型变动时分离，凭证轮换时稳定 | R:code:src/main/java/com/fitpilot/rag/embedding/OpenAiCompatibleEmbeddingProvider.java | A:- | S:仅构造供应商实例，无外部调用
 
 ===/<repository>/src/test/java/com/fitpilot/rag/processing/===
 ParentChildChunkerTest.java[TA4T]: F:验证 Markdown 分节、子块大小以及稳定顺序编号 | R:code:src/main/java/com/fitpilot/rag/processing/ParentChildChunker.java | A:- | S:-
@@ -927,6 +931,7 @@ PersonalRecordProjectionIT.java[TB6S]: F:用真实 PostgreSQL 验证乱序、重
 
 ===/<repository>/src/test/java/com/fitpilot/rag/infrastructure/===
 RagCorpusMigrationIT.java[TA6T]: F:在真实 PostgreSQL 验证 V21 数据经 V22 升级后的语料隔离 | R:code:src/main/resources/db/migration/V22__isolate_rag_evaluation_corpora.sql | A:- | S:涵盖两种旧外部 ID 和只保存在历史修订中的运行标识，并验证线上文档重新排队
+KnowledgeEmbeddingMigrationIT.java[TA6T]: F:用真实 pgvector 验证旧向量迁移、模型空间并存与回退及后台补算的版本防护 | R:code:src/main/resources/db/migration/V24__isolate_knowledge_embedding_spaces.sql,code:src/main/java/com/fitpilot/rag/infrastructure/KnowledgeEmbeddingRepository.java | A:preservesUnknownLegacyVectorsAndIsolatesPreparedModels | S:在 V23 放入无来源向量，升级后仍保留原值但不命中。在同一子块写入两个方向相反的空间向量，分别验证仅按匹配空间打分
 
 ===/<repository>/deploy/k8s/overlays/production-schema-status/===
 kustomization.yml[OV6T]: F:基于迁移资源运行候选镜像的只读 Flyway 状态探测 | R:code:deploy/k8s/overlays/production-migration/kustomization.yml,code:src/main/java/com/fitpilot/deployment/FlywaySchemaStatusMain.java | A:Job fitpilot-schema-status | S:探测采用独立 Job 名称并禁用重试，避免多个尝试混淆日志结果

@@ -77,7 +77,7 @@ public class KnowledgeIngestionService {
             chunks.add(new KnowledgeModels.StoredChunk(parentId, null, "PARENT", parent.ordinal(),
                     parent.heading(), parent.content(), analyzer.lexicalText(parent.content()), null));
             for (ParentChildChunker.ChildChunk child : parent.children()) {
-                String searchable = request.title() + " " + parent.heading() + " " + child.content();
+                String searchable = KnowledgeEmbeddingService.chunkText(request.title(), parent.heading(), child.content());
                 chunks.add(new KnowledgeModels.StoredChunk(UUID.randomUUID(), parentId, "CHILD",
                         child.ordinal(), parent.heading(), child.content(), analyzer.lexicalText(searchable),
                         embeddings.embed(searchable)));
@@ -89,7 +89,7 @@ public class KnowledgeIngestionService {
                 request.content(), request.metadata() == null ? Map.of() : Map.copyOf(request.metadata()),
                 blankToNull(request.publisher()), request.trustLevel() == null ? "COMMUNITY" : request.trustLevel(),
                 request.effectiveFrom(), request.expiresAt());
-        KnowledgeModels.DocumentVersion written = repository.replace(write, chunks, corpus);
+        KnowledgeModels.DocumentVersion written = repository.replace(write, chunks, corpus, embeddings.spaceKey());
         indexing.indexNow(written);
         return view(written.id(), corpus);
     }

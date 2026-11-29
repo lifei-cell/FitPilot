@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-11-19T00:38:46Z",
-  "updated_at": "2026-11-29T01:23:36Z",
+  "updated_at": "2026-11-29T06:32:13Z",
   "files": {
     ".dockerignore": {
       "role": "index",
@@ -11,9 +11,9 @@
     },
     ".env.example": {
       "role": "index",
-      "sha256": "6935a4d14f6bd8689cfe4ef0495b0dc6570305dabee9d0ade78cd666d639ae04",
-      "size": 1282,
-      "normalized_sha256": "6935a4d14f6bd8689cfe4ef0495b0dc6570305dabee9d0ade78cd666d639ae04"
+      "sha256": "8ae54580f7f109f7e506ee591efb7c855d34043d4cdf32f34b98c22bbcc1d4da",
+      "size": 1308,
+      "normalized_sha256": "8ae54580f7f109f7e506ee591efb7c855d34043d4cdf32f34b98c22bbcc1d4da"
     },
     ".gitattributes": {
       "role": "index",
@@ -95,15 +95,15 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "1e5d144598250b700397e4c09585105bf90e3df9801cd33bb95883ffda47c897",
-      "size": 149489,
-      "normalized_sha256": "1e5d144598250b700397e4c09585105bf90e3df9801cd33bb95883ffda47c897"
+      "sha256": "84d98021a29cbd9d8264aae0a680f0789a0c49170ed869eaae721786730f7a1b",
+      "size": 153120,
+      "normalized_sha256": "84d98021a29cbd9d8264aae0a680f0789a0c49170ed869eaae721786730f7a1b"
     },
     "aoci.database.txt": {
       "role": "index",
-      "sha256": "5209fc5e47c549ede5f6ea0500aa715f6c5b1a5ff956dde50b952dc49d920dab",
-      "size": 13951,
-      "normalized_sha256": "5209fc5e47c549ede5f6ea0500aa715f6c5b1a5ff956dde50b952dc49d920dab"
+      "sha256": "3633dbd014f7f13fef087e38ead403edbd10e38f4d6c7a5d4dc004f75c6710de",
+      "size": 14390,
+      "normalized_sha256": "3633dbd014f7f13fef087e38ead403edbd10e38f4d6c7a5d4dc004f75c6710de"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -389,9 +389,9 @@
     },
     "docker-compose.yml": {
       "role": "index",
-      "sha256": "28361280c23fe143d83eed87e8e10e572a063414b97524123ef4c2d74e7fdc27",
-      "size": 10121,
-      "normalized_sha256": "28361280c23fe143d83eed87e8e10e572a063414b97524123ef4c2d74e7fdc27"
+      "sha256": "ac0c5d526152022d507e928ba95211f53610dd49ef46162d86e4ff59d847866b",
+      "size": 10183,
+      "normalized_sha256": "ac0c5d526152022d507e928ba95211f53610dd49ef46162d86e4ff59d847866b"
     },
     "docs/README.md": {
       "role": "index",
@@ -413,9 +413,9 @@
     },
     "docs/architecture/v3-rag.md": {
       "role": "index",
-      "sha256": "ca18b7565c1af6a1684f596726ee28a445f4951d99c1f324f30b1645eeb532d1",
-      "size": 5432,
-      "normalized_sha256": "ca18b7565c1af6a1684f596726ee28a445f4951d99c1f324f30b1645eeb532d1"
+      "sha256": "ff5b3f20a92df0380cdc77012cbf84c7d22118f087f9578a2cee7c458a61d7c7",
+      "size": 6821,
+      "normalized_sha256": "ff5b3f20a92df0380cdc77012cbf84c7d22118f087f9578a2cee7c458a61d7c7"
     },
     "docs/architecture/v4-agent.md": {
       "role": "index",
@@ -2279,9 +2279,15 @@
     },
     "src/main/java/com/fitpilot/rag/application/HybridRetrievalService.java": {
       "role": "index",
-      "sha256": "0432f3277097436ef31b62900955ce21b8fc07841fc5b63b296109ca7eea534c",
-      "size": 13390,
-      "normalized_sha256": "10007827c79bfea24d8fc76ab4fe302ea445f06c1e221191732b1e73f9d33aaf"
+      "sha256": "73da4c021f53242fb9d8a2baef538bf4a0b6f520dcda18fd4c8d647eb7542669",
+      "size": 13808,
+      "normalized_sha256": "bff4284cca364fcfb1d6d70218e7d6907e6184ab70d214d15b9f68b4f89f4d15"
+    },
+    "src/main/java/com/fitpilot/rag/application/KnowledgeEmbeddingService.java": {
+      "role": "index",
+      "sha256": "b4b7927115c0ecf25a9e820f909c54c5abe45cf031837a66b58aea64478c3973",
+      "size": 2749,
+      "normalized_sha256": "b4b7927115c0ecf25a9e820f909c54c5abe45cf031837a66b58aea64478c3973"
     },
     "src/main/java/com/fitpilot/rag/application/KnowledgeIndexingService.java": {
       "role": "index",
@@ -2291,9 +2297,9 @@
     },
     "src/main/java/com/fitpilot/rag/application/KnowledgeIngestionService.java": {
       "role": "index",
-      "sha256": "6859ef1a1e6fd0a163739e9dca89f874407b59c7fa6b65a70ed226b144c47d43",
-      "size": 9889,
-      "normalized_sha256": "6859ef1a1e6fd0a163739e9dca89f874407b59c7fa6b65a70ed226b144c47d43"
+      "sha256": "d78b99aa9a4c796322b830cbefcac44a06e508f9cf8bcede13c1288a23c8308b",
+      "size": 9935,
+      "normalized_sha256": "d78b99aa9a4c796322b830cbefcac44a06e508f9cf8bcede13c1288a23c8308b"
     },
     "src/main/java/com/fitpilot/rag/application/RagExperimentCatalog.java": {
       "role": "index",
@@ -2309,9 +2315,9 @@
     },
     "src/main/java/com/fitpilot/rag/config/RagProperties.java": {
       "role": "index",
-      "sha256": "ec9151f4ec076d91084469d29b05c7d02e7eb850bc7be939676e226970de5b65",
-      "size": 5638,
-      "normalized_sha256": "09cc86315d7d1807d1a194ebcd0549fd844a767baf2b068928a722ce7c744313"
+      "sha256": "8ff69aba13930b6e38d1fed79e7877bbd27d95e25029945ffb70b53396feb769",
+      "size": 5850,
+      "normalized_sha256": "50f2f6817e83997e0dfc3089a6849f2eb909905fc2bf4a326aa050ee1d028f39"
     },
     "src/main/java/com/fitpilot/rag/controller/RagFeedbackController.java": {
       "role": "index",
@@ -2327,9 +2333,9 @@
     },
     "src/main/java/com/fitpilot/rag/controller/RagOperationsController.java": {
       "role": "index",
-      "sha256": "2b5ef7121bac14140edd9536396360f7042fa6eba3d70c6a1cac7ea983668bc9",
-      "size": 2844,
-      "normalized_sha256": "2b5ef7121bac14140edd9536396360f7042fa6eba3d70c6a1cac7ea983668bc9"
+      "sha256": "9043a4a01855bbbdcbe6ba32b1d7210c5e8fc13a7af7fc42bbe613e8b3c23d0a",
+      "size": 3220,
+      "normalized_sha256": "9043a4a01855bbbdcbe6ba32b1d7210c5e8fc13a7af7fc42bbe613e8b3c23d0a"
     },
     "src/main/java/com/fitpilot/rag/controller/RagSearchController.java": {
       "role": "index",
@@ -2357,27 +2363,27 @@
     },
     "src/main/java/com/fitpilot/rag/dto/RagDtos.java": {
       "role": "index",
-      "sha256": "a8079c8f83dbfa176a29f7a240d0b6febe3207d99052852e98b2ddbd89be78ed",
-      "size": 4259,
-      "normalized_sha256": "4294d2cb5df6aca223286dd43043bb3aca90baa2613296f95e006f0684dd3224"
+      "sha256": "91a8f5e56277001a86ace1242cbb6cf799a270c1f4b280f4b165c1af94679107",
+      "size": 4379,
+      "normalized_sha256": "be27db928a1fe78bf989b12b4c59e923fdb91dcd0b060294c92a40d41f6205db"
     },
     "src/main/java/com/fitpilot/rag/embedding/EmbeddingProvider.java": {
       "role": "index",
-      "sha256": "14e54b0000c6220c86a91166382fe7a204c6c7bda205b5e1de7b7d48e1d685e1",
-      "size": 127,
-      "normalized_sha256": "14e54b0000c6220c86a91166382fe7a204c6c7bda205b5e1de7b7d48e1d685e1"
+      "sha256": "6f82350fea18c5160d666415a11867d50ec2ba496d7699d14b2ebb5fe1d07f47",
+      "size": 150,
+      "normalized_sha256": "6f82350fea18c5160d666415a11867d50ec2ba496d7699d14b2ebb5fe1d07f47"
     },
     "src/main/java/com/fitpilot/rag/embedding/LocalHashingEmbeddingProvider.java": {
       "role": "index",
-      "sha256": "c44a02fef40b13d85f029232213c0a2ac8414fb890ab311a086aab772f8a9bb4",
-      "size": 2008,
-      "normalized_sha256": "c44a02fef40b13d85f029232213c0a2ac8414fb890ab311a086aab772f8a9bb4"
+      "sha256": "07acab8f89ab78caeb1921d1c0191f3662e15926fdc4e957d6346747a0891e4f",
+      "size": 2090,
+      "normalized_sha256": "07acab8f89ab78caeb1921d1c0191f3662e15926fdc4e957d6346747a0891e4f"
     },
     "src/main/java/com/fitpilot/rag/embedding/OpenAiCompatibleEmbeddingProvider.java": {
       "role": "index",
-      "sha256": "276e0e2ce90b1484716f4ace2cd21112b460579331bab0da6214495793477691",
-      "size": 3133,
-      "normalized_sha256": "276e0e2ce90b1484716f4ace2cd21112b460579331bab0da6214495793477691"
+      "sha256": "140693018e76b787950ef76e0fc277b88dad112200a62ba8c2ef40358d99c69b",
+      "size": 4175,
+      "normalized_sha256": "140693018e76b787950ef76e0fc277b88dad112200a62ba8c2ef40358d99c69b"
     },
     "src/main/java/com/fitpilot/rag/infrastructure/ElasticsearchKnowledgeIndex.java": {
       "role": "index",
@@ -2385,11 +2391,17 @@
       "size": 13379,
       "normalized_sha256": "a872c24676d2644cde5e17a1fe79d7f89d6cb5829366d3e92936fd563f09d584"
     },
+    "src/main/java/com/fitpilot/rag/infrastructure/KnowledgeEmbeddingRepository.java": {
+      "role": "index",
+      "sha256": "8f65a206b83680df7c81839c5acaacca53955cd42cd9a7d08339b4fb5e018f7d",
+      "size": 4589,
+      "normalized_sha256": "8f65a206b83680df7c81839c5acaacca53955cd42cd9a7d08339b4fb5e018f7d"
+    },
     "src/main/java/com/fitpilot/rag/infrastructure/KnowledgeRepository.java": {
       "role": "index",
-      "sha256": "05074af0a9adeefc46f0135860f0c0f61bad55ed3db8144ad6c6a66012b71edc",
-      "size": 16449,
-      "normalized_sha256": "05074af0a9adeefc46f0135860f0c0f61bad55ed3db8144ad6c6a66012b71edc"
+      "sha256": "f90dae51f724a8973dc762a0a562b94c089204004454da98f2cb41169de6e28a",
+      "size": 15160,
+      "normalized_sha256": "f90dae51f724a8973dc762a0a562b94c089204004454da98f2cb41169de6e28a"
     },
     "src/main/java/com/fitpilot/rag/infrastructure/RagGovernanceRepository.java": {
       "role": "index",
@@ -2573,9 +2585,9 @@
     },
     "src/main/resources/application.yml": {
       "role": "index",
-      "sha256": "178ad389129b5a760908018b34b0be31e20436fce41e244bc09fa621597a4ed1",
-      "size": 8248,
-      "normalized_sha256": "ab0ab7d3cc5b143718bedd88818903d3ee38b0472f10e6638807a1d9b7c764dd"
+      "sha256": "0d74c65291740f1d96a886738803fae6e2347340d6eed6322d228a2831544464",
+      "size": 8300,
+      "normalized_sha256": "dd4cbb62546c58e9e579487f5b52ba213a9fedfe59f197bb8b1b8e0fc8f31e0c"
     },
     "src/main/resources/db/migration/V10__enforce_single_active_workout.sql": {
       "role": "index",
@@ -2666,6 +2678,12 @@
       "sha256": "3b204d854858bc0f7db8338352b7d97442c90b21913c4d690a41489bc0e4c84a",
       "size": 167,
       "normalized_sha256": "3b204d854858bc0f7db8338352b7d97442c90b21913c4d690a41489bc0e4c84a"
+    },
+    "src/main/resources/db/migration/V24__isolate_knowledge_embedding_spaces.sql": {
+      "role": "index",
+      "sha256": "483db9220d21029625e7363c6074aaa396cdfb0f1bdb92e3bbd06ba087c0e804",
+      "size": 429,
+      "normalized_sha256": "483db9220d21029625e7363c6074aaa396cdfb0f1bdb92e3bbd06ba087c0e804"
     },
     "src/main/resources/db/migration/V2__seed_exercises.sql": {
       "role": "index",
@@ -2765,9 +2783,9 @@
     },
     "src/test/java/com/fitpilot/FitPilotRagFlowIT.java": {
       "role": "index",
-      "sha256": "391356fb59aea96c9597e6da0ae304632d850508e5c504a622ff9be1d3182e00",
-      "size": 25827,
-      "normalized_sha256": "391356fb59aea96c9597e6da0ae304632d850508e5c504a622ff9be1d3182e00"
+      "sha256": "b21a37edf14ee9b7c01fff352a2f91d8fbe7d738ed3f1f4a0b252f92d1bb3560",
+      "size": 27898,
+      "normalized_sha256": "6358245fa3b0429bd92f5092756b8a9032606716492361232f7592f3c3e542b0"
     },
     "src/test/java/com/fitpilot/FitPilotRedisDegradationIT.java": {
       "role": "index",
@@ -3041,9 +3059,9 @@
     },
     "src/test/java/com/fitpilot/rag/application/HybridRetrievalServiceTest.java": {
       "role": "index",
-      "sha256": "ada3f620e8aadd73ffb67f9207fdb213af62bd82454cd2e89ffc9a84601fdbf4",
-      "size": 9201,
-      "normalized_sha256": "f97be04aad0edec12d3a9da8afbb81c680e8f5df2be7d83a954f54e4b223b7dc"
+      "sha256": "e0aafcb17d608c38aafe9ddbb1c994a2f7593927d985d8d315ae8da5085b4008",
+      "size": 9719,
+      "normalized_sha256": "5c2c55b3024cd2c7e7bab8557210724dfd87524968380549cfbc6dc6f2d73729"
     },
     "src/test/java/com/fitpilot/rag/application/RagExperimentCatalogTest.java": {
       "role": "index",
@@ -3062,6 +3080,18 @@
       "sha256": "54927b25612677d48fd765f9960c38bcd6a462bef25f757b675bfa1f72b989c8",
       "size": 1065,
       "normalized_sha256": "54927b25612677d48fd765f9960c38bcd6a462bef25f757b675bfa1f72b989c8"
+    },
+    "src/test/java/com/fitpilot/rag/embedding/OpenAiCompatibleEmbeddingProviderTest.java": {
+      "role": "index",
+      "sha256": "94d8e510bc92ca4081e054920c251916d0c5a00014d8fcff43a583d850430b3c",
+      "size": 1601,
+      "normalized_sha256": "94d8e510bc92ca4081e054920c251916d0c5a00014d8fcff43a583d850430b3c"
+    },
+    "src/test/java/com/fitpilot/rag/infrastructure/KnowledgeEmbeddingMigrationIT.java": {
+      "role": "index",
+      "sha256": "136260a8347208a13ca479028ba5306ae48c7c1b7b7d8c946655a0dba2af3e8f",
+      "size": 4427,
+      "normalized_sha256": "136260a8347208a13ca479028ba5306ae48c7c1b7b7d8c946655a0dba2af3e8f"
     },
     "src/test/java/com/fitpilot/rag/infrastructure/RagCorpusMigrationIT.java": {
       "role": "index",
@@ -3950,6 +3980,13 @@
         "evidence_version": "database-evidence/v1",
         "table_evidence_sha256": "057e28199793554b7c18e4f4919ba4713d2701ac9b099a7a1cdff881161b24ac",
         "entry_sha256": "703b183e3e73a3d4f6aee6641aa3f2c1824a9d91bc9f0337079c21382659bef7"
+      },
+      {
+        "object_ref": "database://fitpilot/public/knowledge_chunk_embedding",
+        "source_id": "fitpilot",
+        "evidence_version": "database-evidence/v1",
+        "table_evidence_sha256": "db711e27381f9e747b67eeb88651b2cd637f323fac1ac8fe25f62715d456d072",
+        "entry_sha256": "b45e5cd74013002767a08c62ecd2edbcb6f8573e51e48aa8c156d2349643d09d"
       },
       {
         "object_ref": "database://fitpilot/public/knowledge_document",

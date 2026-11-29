@@ -2,6 +2,7 @@ package com.fitpilot.rag.controller;
 
 import com.fitpilot.common.response.ApiResponse;
 import com.fitpilot.rag.application.KnowledgeIngestionService;
+import com.fitpilot.rag.application.KnowledgeEmbeddingService;
 import com.fitpilot.rag.dto.RagDtos;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -28,9 +29,11 @@ import java.util.UUID;
 @ConditionalOnProperty(prefix = "fitpilot.rag", name = "enabled", havingValue = "true", matchIfMissing = true)
 public class RagOperationsController {
     private final KnowledgeIngestionService service;
+    private final KnowledgeEmbeddingService embeddings;
 
-    public RagOperationsController(KnowledgeIngestionService service) {
+    public RagOperationsController(KnowledgeIngestionService service, KnowledgeEmbeddingService embeddings) {
         this.service = service;
+        this.embeddings = embeddings;
     }
 
     @PostMapping
@@ -48,6 +51,11 @@ public class RagOperationsController {
     @PostMapping("/{id}/reindex")
     ApiResponse<RagDtos.DocumentView> reindex(@PathVariable UUID id) {
         return ApiResponse.success(service.reindex(id));
+    }
+
+    @PostMapping("/{id}/reembed")
+    ApiResponse<RagDtos.DocumentEmbeddingView> reembed(@PathVariable UUID id) {
+        return ApiResponse.success(embeddings.refresh(id));
     }
 
     @GetMapping("/{id}/revisions")

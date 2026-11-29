@@ -20,10 +20,10 @@ Markdown / Text ──────→│ Parser + Parent/Child Split│
                 ┌────────────────────┴────────────────────┐
                 ▼                                         ▼
  PostgreSQL + pgvector                           Elasticsearch
- 文档真源、Parent/Child、HNSW                    Child BM25 可重建索引
+ 文档真源、分块、按模型隔离的向量                 Child BM25 可重建索引
 ```
 
-`knowledge_document` 保存原文、来源、许可证、内容哈希、版本及 `PENDING/INDEXING/INDEXED/FAILED` 状态。`knowledge_chunk` 保存 Parent Context 和可检索 Child；只给 Child 生成向量并建立 HNSW cosine 索引。
+`knowledge_document` 保存原文、来源、许可证、内容哈希、版本及 `PENDING/INDEXING/INDEXED/FAILED` 状态。`knowledge_chunk` 保存 Parent Context 和可检索 Child。V24 起，Child 向量保存在 `knowledge_chunk_embedding`，同一分块可同时保存多个模型版本。
 
 文档写入和 Chunk/Embedding 落库在同一 PostgreSQL 事务中完成。Elasticsearch 不是真源：同步索引失败不会丢失文档，后台任务会重试 `PENDING/FAILED` 文档，人工也可触发重建。
 
@@ -35,12 +35,20 @@ V22 通过[发布门禁](../runbooks/release-rollback.md)停止旧应用实例�
 
 1. 查询经过 NFKC、小写化、英文词元和中文单字/双字词元归一化。
 2. Elasticsearch 对 `lexicalText/title/heading` 执行 BM25。
-3. 查询 Embedding 在 pgvector HNSW 中执行 cosine KNN。
+3. 按模型版本、语料范围及有效期过滤向量，再用 pgvector 做精确 cosine 排序。该路径用于当前语料规模，检索耗时需随文档量单独测量。
 4. 两路候选使用 Reciprocal Rank Fusion：`score = Σ 1 / (rrfK + rank)`，默认 `rrfK=60`。
 5. 确定性 Reranker 基于 RRF、查询词覆盖率和完整短语命中重新排序。
 6. 检索命中 Child，但返回对应 Parent Context，按 Parent 去重，并附带来源与许可证。
 
-Elasticsearch 不可用时返回 `VECTOR_ONLY`；Embedding/pgvector 不可用时返回 `BM25_ONLY`；两路均失败才返回 503。生产环境可把默认本地确定性 Embedding 切换为 OpenAI-compatible 384 维服务。
+Elasticsearch 不可用时返回 `VECTOR_ONLY`。向量调用失败或当前空间暂无匹配分块时，有词法结果可走 `BM25_ONLY`。两路均失败返回 503。
+
+### 模型切换与回退
+
+V24 保留历史向量，但新版本只读取明确标记模型版本的向量。滚动升级时保持原模型配置，待所有常驻实例都使用 V24 后再切换模型。原版本需要向量召回时，也用下面的操作重新生成一遍。
+
+1. 启动使用候选模型配置的 V24 实例，连接同一知识库，暂不接收用户检索流量。如果供应商在相同模型名和地址下更换权重，设置新的 `EMBEDDING_MODEL_REVISION`。
+2. 对要上线的文档逐个调用 `POST /api/v1/operations/rag/documents/{id}/reembed`。接口只为该实例的模型版本补齐当前文档的缺失分块，重复调用返回 `writtenChunks=0`。正文并发换版时返回 409，重试时读取新版本。该操作保留原文、文档版本、分块 ID、BM25 索引和其他模型的向量。
+3. 在候选实例上验证检索指标和引用。切换前再次补算准备期间新增或修订的文档。验证通过后切换流量或配置。回退到旧模型配置时可使用仍然存在的旧版本向量，期间修订过的文档可重新补算。
 
 ## API
 
@@ -57,6 +65,7 @@ Authorization: Bearer <jwt>
 POST   /api/v1/operations/rag/documents
 GET    /api/v1/operations/rag/documents?limit=50
 POST   /api/v1/operations/rag/documents/{id}/reindex
+POST   /api/v1/operations/rag/documents/{id}/reembed
 DELETE /api/v1/operations/rag/documents/{id}
 ```
 
@@ -86,6 +95,7 @@ DELETE /api/v1/operations/rag/documents/{id}
 | `RAG_ELASTICSEARCH_URL` | `http://localhost:9200` | BM25 服务 |
 | `EMBEDDING_PROVIDER` | `LOCAL` | `LOCAL` 或 `OPENAI_COMPATIBLE` |
 | `EMBEDDING_DIMENSIONS` | `384` | V3 固定维度 |
+| `EMBEDDING_MODEL_REVISION` | 空 | 显式区分同端点、同模型名下的不同权重版本 |
 | `RAG_PARENT_MAX_CHARS` | `2400` | Parent 上限 |
 | `RAG_CHILD_MAX_CHARS` | `700` | Child 上限 |
 | `RAG_CHILD_OVERLAP_CHARS` | `100` | Child 重叠窗口 |

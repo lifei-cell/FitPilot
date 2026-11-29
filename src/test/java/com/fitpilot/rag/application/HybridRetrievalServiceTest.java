@@ -7,6 +7,7 @@ import com.fitpilot.rag.domain.RagCorpus;
 import com.fitpilot.rag.domain.RagTuningProfile;
 import com.fitpilot.rag.embedding.EmbeddingProvider;
 import com.fitpilot.rag.infrastructure.ElasticsearchKnowledgeIndex;
+import com.fitpilot.rag.infrastructure.KnowledgeEmbeddingRepository;
 import com.fitpilot.rag.infrastructure.KnowledgeRepository;
 import com.fitpilot.rag.infrastructure.RagGovernanceRepository;
 import com.fitpilot.rag.processing.TextAnalyzer;
@@ -27,9 +28,10 @@ class HybridRetrievalServiceTest {
     @ValueSource(booleans = {true, false})
     void failedSingleChannelDoesNotSilentlyUseDisabledAlternative(boolean lexicalOnly) {
         var repository = mock(KnowledgeRepository.class);
+        var vectors = mock(KnowledgeEmbeddingRepository.class);
         var lexical = mock(ElasticsearchKnowledgeIndex.class);
         var embeddings = mock(EmbeddingProvider.class);
-        var service = new HybridRetrievalService(repository, lexical, embeddings, new TextAnalyzer(),
+        var service = new HybridRetrievalService(repository, vectors, lexical, embeddings, new TextAnalyzer(),
                 new RagProperties(), mock(FitPilotMetrics.class), mock(RagGovernanceRepository.class));
         if (lexicalOnly) when(lexical.search(anyString(), isNull(), anyInt(), eq(RagCorpus.LIVE)))
                 .thenThrow(new IllegalStateException("offline"));
@@ -48,10 +50,11 @@ class HybridRetrievalServiceTest {
     @ValueSource(booleans = {true, false})
     void zeroWeightDisablesChannelRatherThanKeepingItsCandidatesOrCost(boolean lexicalOnly) {
         var repository = mock(KnowledgeRepository.class);
+        var vectors = mock(KnowledgeEmbeddingRepository.class);
         var lexical = mock(ElasticsearchKnowledgeIndex.class);
         var embeddings = mock(EmbeddingProvider.class);
         var analyzer = new TextAnalyzer();
-        var service = new HybridRetrievalService(repository, lexical, embeddings, analyzer,
+        var service = new HybridRetrievalService(repository, vectors, lexical, embeddings, analyzer,
                 new RagProperties(), mock(FitPilotMetrics.class), mock(RagGovernanceRepository.class));
         var profile = new RagTuningProfile("single-channel", 2400, 700, 100, 60,
                 lexicalOnly ? 1 : 0, lexicalOnly ? 0 : 1, "NONE");
@@ -59,13 +62,14 @@ class HybridRetrievalServiceTest {
         assertThat(result.retrievalMode()).isEqualTo(lexicalOnly ? "BM25_ONLY" : "VECTOR_ONLY");
         if (lexicalOnly) {
             verify(embeddings, never()).embed(anyString());
-            verify(repository, never()).vectorSearch(any(), any(), anyInt(), any());
+            verifyNoInteractions(vectors);
         } else verifyNoInteractions(lexical);
     }
 
     @Test
     void usesTrustOnlyAsBoundedRerankSignalAndPersistsRetrieval() {
         KnowledgeRepository repository = mock(KnowledgeRepository.class);
+        KnowledgeEmbeddingRepository vectors = mock(KnowledgeEmbeddingRepository.class);
         ElasticsearchKnowledgeIndex elasticsearch = mock(ElasticsearchKnowledgeIndex.class);
         EmbeddingProvider embeddings = mock(EmbeddingProvider.class);
         TextAnalyzer analyzer = mock(TextAnalyzer.class);
@@ -78,9 +82,10 @@ class HybridRetrievalServiceTest {
         when(analyzer.tokens("rpe")).thenReturn(List.of("rpe"));
         when(embeddings.embed("rpe")).thenReturn(new float[]{1});
         when(embeddings.name()).thenReturn("test");
+        when(embeddings.spaceKey()).thenReturn("test-space");
         when(elasticsearch.search("rpe", null, properties.getRetrieval().getCandidateLimit(), RagCorpus.LIVE)).thenReturn(List.of(
                 new KnowledgeModels.SearchHit(officialChunk, 1), new KnowledgeModels.SearchHit(communityChunk, .9)));
-        when(repository.vectorSearch(any(), isNull(), eq(properties.getRetrieval().getCandidateLimit()), eq(RagCorpus.LIVE))).thenReturn(List.of(
+        when(vectors.search(eq("test-space"), any(), isNull(), eq(properties.getRetrieval().getCandidateLimit()), eq(RagCorpus.LIVE))).thenReturn(List.of(
                 new KnowledgeModels.SearchHit(communityChunk, 1), new KnowledgeModels.SearchHit(officialChunk, .9)));
         LinkedHashMap<UUID, KnowledgeModels.ChunkContext> contexts = new LinkedHashMap<>();
         contexts.put(officialChunk, context(officialChunk, "OFFICIAL"));
@@ -88,7 +93,7 @@ class HybridRetrievalServiceTest {
         when(repository.contexts(anyList(), eq(RagCorpus.LIVE))).thenReturn(contexts);
         when(governance.saveRetrieval(eq(7L), anyString(), eq("rpe"), isNull(), eq("HYBRID_RRF"), anyList()))
                 .thenReturn(retrievalId);
-        HybridRetrievalService service = new HybridRetrievalService(repository, elasticsearch, embeddings, analyzer,
+        HybridRetrievalService service = new HybridRetrievalService(repository, vectors, elasticsearch, embeddings, analyzer,
                 properties, metrics, governance);
 
         var response = service.search(7L, "rpe", 2, null);
@@ -102,6 +107,7 @@ class HybridRetrievalServiceTest {
     @Test
     void offlineProfilesChangeWeightedRrfOrderWithoutPersistingUserRetrieval() {
         KnowledgeRepository repository = mock(KnowledgeRepository.class);
+        KnowledgeEmbeddingRepository vectors = mock(KnowledgeEmbeddingRepository.class);
         ElasticsearchKnowledgeIndex elasticsearch = mock(ElasticsearchKnowledgeIndex.class);
         EmbeddingProvider embeddings = mock(EmbeddingProvider.class);
         TextAnalyzer analyzer = mock(TextAnalyzer.class);
@@ -115,17 +121,18 @@ class HybridRetrievalServiceTest {
         when(analyzer.tokens(anyString())).thenReturn(List.of());
         when(embeddings.embed("rpe")).thenReturn(new float[]{1});
         when(embeddings.name()).thenReturn("test");
+        when(embeddings.spaceKey()).thenReturn("test-space");
         when(elasticsearch.search("rpe", "training", 30, corpus)).thenReturn(List.of(
                 new KnowledgeModels.SearchHit(lexicalFirst, 1),
                 new KnowledgeModels.SearchHit(vectorFirst, .9)));
-        when(repository.vectorSearch(any(), eq("training"), eq(30), eq(corpus))).thenReturn(List.of(
+        when(vectors.search(eq("test-space"), any(), eq("training"), eq(30), eq(corpus))).thenReturn(List.of(
                 new KnowledgeModels.SearchHit(vectorFirst, 1),
                 new KnowledgeModels.SearchHit(lexicalFirst, .9)));
         LinkedHashMap<UUID, KnowledgeModels.ChunkContext> contexts = new LinkedHashMap<>();
         contexts.put(lexicalFirst, context(lexicalFirst, "COMMUNITY"));
         contexts.put(vectorFirst, context(vectorFirst, "COMMUNITY"));
         when(repository.contexts(anyList(), eq(corpus))).thenReturn(contexts);
-        HybridRetrievalService service = new HybridRetrievalService(repository, elasticsearch, embeddings, analyzer,
+        HybridRetrievalService service = new HybridRetrievalService(repository, vectors, elasticsearch, embeddings, analyzer,
                 properties, metrics, governance);
         RagTuningProfile lexicalHeavy = new RagTuningProfile(
                 "lexical-heavy", 2400, 700, 100, 60, 1.5, .5, "NONE");

@@ -134,6 +134,7 @@ services:
       EMBEDDING_API_URL: ${EMBEDDING_API_URL:-}
       EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
       EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-3-small}
+      EMBEDDING_MODEL_REVISION: ${EMBEDDING_MODEL_REVISION:-}
     ports: ["8080:8080", "127.0.0.1:9091:9091"]
     volumes: ["app-logs:/var/log/fitpilot"]
     read_only: true

@@ -1,0 +1,85 @@
+{
+  "version": "database-evidence/v1",
+  "object_ref": "database://fitpilot/public/knowledge_chunk_embedding",
+  "engine": "postgresql",
+  "source_id": "fitpilot",
+  "database": "fitpilot",
+  "namespace": "public",
+  "name": "knowledge_chunk_embedding",
+  "kind": "base_table",
+  "columns": [
+    {
+      "ordinal": 1,
+      "name": "chunk_id",
+      "native_type": "uuid",
+      "canonical_type": "uuid",
+      "nullable": false
+    },
+    {
+      "ordinal": 2,
+      "name": "space_key",
+      "native_type": "character varying(100)",
+      "canonical_type": "character varying",
+      "nullable": false
+    },
+    {
+      "ordinal": 3,
+      "name": "embedding",
+      "native_type": "vector(384)",
+      "canonical_type": "user-defined",
+      "nullable": false
+    }
+  ],
+  "primary_key": {
+    "name": "knowledge_chunk_embedding_pkey",
+    "columns": [
+      "chunk_id",
+      "space_key"
+    ]
+  },
+  "unique_constraints": [],
+  "foreign_keys": [
+    {
+      "name": "knowledge_chunk_embedding_chunk_id_fkey",
+      "columns": [
+        "chunk_id"
+      ],
+      "referenced_object": "database://fitpilot/public/knowledge_chunk",
+      "referenced_columns": [
+        "id"
+      ],
+      "update_action": "no action",
+      "delete_action": "cascade"
+    }
+  ],
+  "checks": [],
+  "indexes": [
+    {
+      "name": "idx_knowledge_chunk_embedding_space",
+      "unique": false,
+      "method": "btree",
+      "elements": [
+        {
+          "position": 1,
+          "column": "space_key"
+        }
+      ]
+    },
+    {
+      "name": "knowledge_chunk_embedding_pkey",
+      "unique": true,
+      "primary": true,
+      "method": "btree",
+      "elements": [
+        {
+          "position": 1,
+          "column": "chunk_id"
+        },
+        {
+          "position": 2,
+          "column": "space_key"
+        }
+      ]
+    }
+  ]
+}

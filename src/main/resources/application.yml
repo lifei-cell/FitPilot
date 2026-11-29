@@ -164,6 +164,7 @@ fitpilot:
       api-url: ${EMBEDDING_API_URL:}
       api-key: ${EMBEDDING_API_KEY:}
       model: ${EMBEDDING_MODEL:text-embedding-3-small}
+      model-revision: ${EMBEDDING_MODEL_REVISION:}
       timeout-seconds: ${EMBEDDING_TIMEOUT_SECONDS:10}
     chunking:
       parent-max-chars: ${RAG_PARENT_MAX_CHARS:2400}

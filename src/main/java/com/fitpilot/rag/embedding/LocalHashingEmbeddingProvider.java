@@ -36,6 +36,9 @@ public class LocalHashingEmbeddingProvider implements EmbeddingProvider {
     @Override
     public String name() { return "local-hashing-v1"; }
 
+    @Override
+    public String spaceKey() { return name() + ":" + dimensions; }
+
     private long fnv1a(String token) {
         long hash = 0xcbf29ce484222325L;
         for (byte value : token.getBytes(StandardCharsets.UTF_8)) {

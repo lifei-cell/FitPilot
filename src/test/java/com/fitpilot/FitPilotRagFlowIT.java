@@ -12,6 +12,7 @@ import com.fitpilot.rag.domain.RagCorpus;
 import com.fitpilot.rag.dto.RagDtos;
 import com.fitpilot.rag.embedding.EmbeddingProvider;
 import com.fitpilot.rag.infrastructure.ElasticsearchKnowledgeIndex;
+import com.fitpilot.rag.infrastructure.KnowledgeEmbeddingRepository;
 import com.fitpilot.rag.infrastructure.KnowledgeRepository;
 import com.fitpilot.rag.infrastructure.RagGovernanceRepository;
 import org.junit.jupiter.api.Test;
@@ -91,6 +92,7 @@ class FitPilotRagFlowIT {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
     @Autowired KnowledgeRepository knowledge;
+    @Autowired KnowledgeEmbeddingRepository vectors;
     @Autowired RagGovernanceRepository governance;
     @Autowired ElasticsearchKnowledgeIndex lexical;
     @Autowired KnowledgeIngestionService ingestion;
@@ -135,6 +137,26 @@ class FitPilotRagFlowIT {
         assertThat(first.path("citation").path("trustLevel").asText()).isEqualTo("PROFESSIONAL");
         assertThat(first.path("citation").path("documentVersion").asInt()).isEqualTo(1);
         assertThat(first.path("matchedBy")).extracting(JsonNode::asText).contains("BM25", "VECTOR");
+
+        UUID ingestedId = UUID.fromString(documentId);
+        int removed = jdbc.update("""
+                DELETE FROM knowledge_chunk_embedding WHERE chunk_id IN (SELECT id FROM knowledge_chunk WHERE document_id=?)
+                """, ingestedId);
+        assertThat(removed).isPositive();
+        JsonNode lexicalOnly = call(get("/api/v1/rag/search").header("Authorization", bearer(token))
+                .param("q", "RPE 8 还剩多少次重复").param("category", "training-theory"), 200).path("data");
+        assertThat(lexicalOnly.path("retrievalMode").asText()).isEqualTo("BM25_ONLY");
+        assertThat(lexicalOnly.path("contexts").get(0).path("chunkId").asText()).isEqualTo(first.path("chunkId").asText());
+
+        String reembedPath = "/api/v1/operations/rag/documents/{id}/reembed";
+        mvc.perform(post(reembedPath, ingestedId).header("X-Operations-Token", "wrong"))
+                .andExpect(status().isForbidden());
+        JsonNode rebuilt = call(post(reembedPath, ingestedId).header("X-Operations-Token", OPERATIONS_TOKEN), 200).path("data");
+        assertThat(rebuilt.path("documentVersion").asInt()).isEqualTo(1);
+        assertThat(rebuilt.path("spaceKey").asText()).isEqualTo(embeddings.spaceKey());
+        assertThat(rebuilt.path("writtenChunks").asInt()).isEqualTo(removed);
+        assertThat(call(post(reembedPath, ingestedId).header("X-Operations-Token", OPERATIONS_TOKEN), 200)
+                .path("data").path("writtenChunks").asInt()).isZero();
 
         JsonNode feedback = call(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(
                 "/api/v1/rag/retrievals/{id}/feedback", retrievalId).header("Authorization", bearer(token))
@@ -239,7 +261,7 @@ class FitPilotRagFlowIT {
             UUID child = jdbc.queryForObject("SELECT id FROM knowledge_chunk WHERE document_id=? AND chunk_type='CHILD'",
                     UUID.class, scope.getValue().id());
             assertThat(lexical.search(query, null, 10, corpus)).extracting(SearchHit::chunkId).containsExactly(child);
-            assertThat(knowledge.vectorSearch(embeddings.embed(query), category, 10, corpus))
+            assertThat(vectors.search(embeddings.spaceKey(), embeddings.embed(query), category, 10, corpus))
                     .extracting(SearchHit::chunkId).containsExactly(child);
             assertThat(knowledge.contexts(List.of(child), corpus.equals(RagCorpus.LIVE) ? runA : RagCorpus.LIVE))
                     .isEmpty();
@@ -354,7 +376,7 @@ class FitPilotRagFlowIT {
             chunks.add(new StoredChunk(UUID.randomUUID(), parent, "CHILD", ordinal, null, text, text, null));
         }
         return new TransactionTemplate(transactions).execute(status ->
-                knowledge.claimIndexing(knowledge.replace(write, chunks, RagCorpus.LIVE), false).orElseThrow());
+                knowledge.claimIndexing(knowledge.replace(write, chunks, RagCorpus.LIVE, embeddings.spaceKey()), false).orElseThrow());
     }
 
     private UUID addLegacyChunk(DocumentVersion document) throws Exception {
