@@ -260,7 +260,7 @@ v5-users.js[TP5T]: F:为最大 VU 池逐个创建独立身份与活动计划并�
 v5-users.test.mjs[TP5S]: F:用 Node VM 和状态化 API 桩验证 VU 隔离、重叠训练及 setup 失败 | R:code:load-test/v5-users.js,code:load-test/v5-common.js | A:- | S:-
 
 ===/<repository>/scripts/===
-README.md[SG3T]: F:索引质量、开发、交付、评测和故障演练脚本并注明环境要求 | R:code:scripts/run-quality-gate.ps1,code:scripts/evaluation/run-workout-review-smoke.py | A:- | S:-
+README.md[SG3T]: F:导航质量、开发、交付和故障演练脚本，说明六场复盘验收、报告指标及运行条件 | R:code:scripts/run-quality-gate.ps1,code:scripts/evaluation/run-workout-review-smoke.py | A:--max-p95-ms | S:-
 run-quality-gate.ps1[TQ6T]: F:统一执行 Maven 与 Web 质量门禁，可分别运行后端或前端 | R:code:pom.xml,code:web/package.json | A:BackendOnly,WebOnly,QUALITY_GATE=PASS | S:两个单端开关互斥；任何子命令失败即阻断
 
 ===/<repository>/scripts/delivery/===
@@ -285,7 +285,7 @@ run-evaluations.ps1[TA5T]: F:触发 Agent 与 RAG 运维评测、轮询完成并
 run-real-model-quality.ps1[TA5T]: F:从环境读真实模型配置，执行 ACTIVE_MODEL 并保留预检及结果 | R:code:scripts/evaluation/run-evaluations.ps1 | A:EnvFile,ReportDirectory | S:仅规则回退的执行不能产生真实模型评测证据
 run-real-retrieval.ps1[TA6T]: F:校验模型和留出集、启动嵌入服务并执行检索基准与汇总 | R:code:scripts/evaluation/local_embedding_server.py,code:scripts/evaluation/summarize_retrieval.py | A:REAL_RETRIEVAL=PASS | S:要求服务健康且维度为 384；拒绝覆盖 RunId
 summarize_retrieval.py[TA4T]: F:按配置与场景汇总冻结留出检索排名、百分位和分词成本 | R:- | A:raw,summary,--holdout | S:-
-run-workout-review-smoke.py[TA5S]: F:用本地隔离 API 建合成训练，核验单场复盘的正式组事实、模型身份与只读结果并归档报告 | R:code:src/main/java/com/fitpilot/agent/application/WorkoutReviewService.java,code:src/main/java/com/fitpilot/workout/controller/WorkoutController.java | A:--base-url,--model,--report | S:仅访问回环应用；遇模型回退停止。核对旧场次和仅热身场次，拒绝覆盖报告
+run-workout-review-smoke.py[TA5M]: F:通过隔离 API 创建六个合成场次，逐字段核验真实模型复盘，比较训练和计划相关状态并汇总延迟 | R:code:src/main/java/com/fitpilot/agent/application/WorkoutReviewService.java,code:src/main/java/com/fitpilot/workout/controller/WorkoutController.java | A:--base-url,--model,--report,--max-p95-ms | S:仅访问回环应用且报告拒绝覆盖。预期模型不符或生成待确认动作会停止。P95 只计未降级的预期模型答复，所有场次通过且业务快照保持一致才通过
 
 ===/<repository>/scripts/operations/===
 invoke-failure-drills.ps1[TR5S]: F:在隔离 Compose 验证 Redis、Kafka、Elasticsearch 和可选 LLM 故障恢复 | R:code:docs/runbooks/failure-drills.md | A:IncludeLlm | S:-
@@ -322,7 +322,7 @@ PlanProposalService.java[AA7M]: F:为创建与调整生成计划提议，经安�
 ToolExecutionService.java[AA6T]: F:执行与审计 Agent/MCP 读工具调用，跳过工作流中的写意图 | R:code:src/main/java/com/fitpilot/agent/application/AgentToolExecutor.java | A:executeReadTools,executeMcp | S:-
 TrainingPlanGuardrail.java[DA7T]: F:把计划请求字段约束和 Agent 的周期、频次及训练容量限制用于草案与确认 | R:code:src/main/java/com/fitpilot/plan/application/TrainingPlanValidationService.java,code:src/main/java/com/fitpilot/plan/dto/TrainingPlanDtos.java | A:validate | S:模型和持久化提议绕过控制器校验，需先验证 DTO 再访问嵌套动作。周正式组容量上限 120
 TrainingAdjustmentWorkflow.java[AA8S]: F:事务化创建调整提议与待确认动作，协调拒绝、确认和过期替换 | R:code:src/main/java/com/fitpilot/agent/adjustment/TrainingAdjustmentRepository.java,code:src/main/java/com/fitpilot/agent/application/PendingActionService.java,code:src/main/java/com/fitpilot/agent/application/ConfirmationService.java,code:src/main/java/com/fitpilot/plan/application/TrainingPlanService.java | A:create,reject,confirm,AlreadyPending | S:提议和动作连同待确认审计一起写入，唯一冲突回滚。先锁用户动作再决定提议，确认必须匹配同一条待确认关联且来源仍是当前活动版本
-WorkoutReviewService.java[AA6T]: F:从选定已完成训练提取正式组、动作处方和最重组证据，并生成无模型时的复盘答复 | R:code:src/main/java/com/fitpilot/workout/application/WorkoutService.java,code:src/main/java/com/fitpilot/workout/dto/WorkoutDtos.java | A:load | S:复用按账户归属读取，排除热身和未完成组。总体统计覆盖全部动作，明细最多十二项；证据不含私人备注或操作号
+WorkoutReviewService.java[AA6T]: F:从选定已完成训练算出全场及各动作正式组统计和处方证据，并生成规则复盘答复 | R:code:src/main/java/com/fitpilot/workout/application/WorkoutService.java,code:src/main/java/com/fitpilot/workout/dto/WorkoutDtos.java | A:load | S:按账户归属读取。全场最重组及最高 RPE 在动作明细截取十二项之前计算，同重量取次数更多的组。排除热身、未完成组和私人备注
 
 ===/<repository>/src/main/java/com/fitpilot/agent/config/===
 AgentProperties.java[FC4T]: F:绑定 Agent 功能开关、会话缓存、确认令牌与归档保留配置 | R:- | A:fitpilot.agent | S:-
@@ -490,10 +490,10 @@ TwoLevelCache.java[RP8S]: F:组织 Caffeine、Redis 和数据库回源，处理�
 LlmAuditRetentionJob.java[RS4T]: F:按配置定期删除超过保留窗口的模型调用审计 | R:code:src/main/java/com/fitpilot/llm/infrastructure/LlmInvocationRepository.java | A:cleanup | S:-
 LlmGateway.java[AA8T]: F:为 Agent 意图、计划草案和分析答复提供模型调用与规则回退 | R:code:src/main/java/com/fitpilot/llm/application/PromptRegistry.java,code:src/main/java/com/fitpilot/llm/infrastructure/OpenAiCompatibleClient.java | A:decide,generatePlan,answer | S:拒绝嵌套身份参数，写意图须匹配完整有序工具链。计划上下文延迟到启用模型后读取，构造或解析失败时回退
 ModelRouter.java[AA5T]: F:按推理任务选择端点的小型、中型或强模型 | R:- | A:model | S:-
-PromptRegistry.java[FA5T]: F:提供意图、草案、问答、检索改写和偏好提取的模型提示 | R:code:src/main/java/com/fitpilot/llm/application/LlmGateway.java,code:src/main/java/com/fitpilot/plan/dto/TrainingPlanDtos.java | A:version,system | S:写意图提示从网关有序列表构造。创建选择提供的有效动作，调整沿用现有上下文中的动作 ID
+PromptRegistry.java[FA5T]: F:提供意图、草案、训练分析、检索改写及偏好提取提示，引导复盘使用服务端全场统计 | R:code:src/main/java/com/fitpilot/llm/application/LlmGateway.java,code:src/main/java/com/fitpilot/plan/dto/TrainingPlanDtos.java,code:src/main/java/com/fitpilot/agent/application/WorkoutReviewService.java | A:version,system | S:写意图从网关有序列表构造，创建和调整只选各自上下文提供的动作 ID。复盘优先取顶层全场事实，动作明细可能截断
 
 ===/<repository>/src/main/java/com/fitpilot/llm/config/===
-LlmProperties.java[FA5T]: F:绑定模型端点、各任务模型、计价、预算、熔断及提示版本并验证配置 | R:code:src/main/resources/application.yml | A:fitpilot.llm | S:未设置中型模型时继承小型模型，未设置强模型时继承中型模型
+LlmProperties.java[FA5T]: F:绑定模型端点、各任务模型、计价、预算、熔断及提示版本并验证配置 | R:code:src/main/resources/application.yml | A:fitpilot.llm,promptVersion | S:提示版本默认 v5.3。未设置中型模型时继承小型模型，未设置强模型时继承中型模型
 
 ===/<repository>/src/main/java/com/fitpilot/llm/controller/===
 LlmOperationsController.java[EO4T]: F:暴露模型网关状态和可按状态与模型过滤的调用审计 | R:code:src/main/java/com/fitpilot/llm/application/LlmGateway.java | A:/api/v1/operations/llm | S:-
@@ -666,7 +666,7 @@ WorkoutRepository.java[PB8S]: F:持久化训练快照和组，查询指定计划
 
 ===/<repository>/src/main/resources/===
 application-prod.yml[FO4T]: F:在生产 profile 关闭 API 文档并独立暴露健康、信息和指标 | R:- | A:MANAGEMENT_SERVER_PORT | S:-
-application.yml[FG7M]: F:配置 PostgreSQL、Redis、Kafka、Flyway、认证、观测、AI 与性能开关 | R:code:pom.xml,code:src/main/resources/application-prod.yml,code:src/main/java/com/fitpilot/llm/application/PromptRegistry.java | A:application.yml,LLM_PROMPT_VERSION,OTEL_TRACING_EXPORT_ENABLED | S:MVC 优先 Jackson 2 并省略空字段。OTLP 追踪导出与外部 LLM 默认关闭。提示版本默认 v5.2 并启用 RAG 证据门槛。Kafka 使用 record ack 与 read_committed
+application.yml[FG7M]: F:配置 PostgreSQL、Redis、Kafka、Flyway、认证、观测、AI 与性能开关 | R:code:pom.xml,code:src/main/resources/application-prod.yml,code:src/main/java/com/fitpilot/llm/application/PromptRegistry.java | A:application.yml,LLM_PROMPT_VERSION,OTEL_TRACING_EXPORT_ENABLED | S:MVC 优先 Jackson 2 并省略空字段。OTLP 追踪导出与外部 LLM 默认关闭。提示版本默认 v5.3 并启用 RAG 证据门槛。Kafka 使用 record ack 与 read_committed
 
 ===/<repository>/src/main/resources/db/migration/===
 V10__enforce_single_active_workout.sql[FD6T]: F:以部分唯一索引强制每个用户最多一个进行中训练 | R:- | A:uk_workout_one_in_progress | S:-
@@ -705,7 +705,7 @@ token_bucket.lua[KP6T]: F:在 Redis 原子计算补充、扣减、过期并返�
 FitPilotAgentProductMetricsIT.java[TO5M]: F:以数据库构造用户、建议、执行与结果样本，验收运维响应和 Gauge | R:code:src/main/java/com/fitpilot/agent/product/AgentProductMetricsService.java | A:- | S:-
 FitPilotApiIT.java[TG7L]: F:用真实 PostgreSQL 和 Redis 验证核心接口、鉴权缓存、Agent 确认与单场复盘、评测、首练和训练恢复 | R:code:src/main/java/com/fitpilot/workout/controller/WorkoutController.java,code:src/main/java/com/fitpilot/workout/application/RecoverableSetService.java,code:src/main/java/com/fitpilot/agent/application/AgentOrchestrator.java | A:firstSessionActivatesAndStartsAtomicallyWithDurableReplay,reviewsOnlyTheSelectedCompletedWorkoutWithoutProposingChanges | S:隔离认证限流来源。清 Redis 核对首练回放与回滚及组回执重放。复盘核对选定场次、归属与终态限制，且无待确认动作
 FitPilotEventFlowIT.java[TM6S]: F:用真实 Kafka、Redis 和 PostgreSQL 验证训练完成事件、纪录统计接口和投影幂等 | R:code:src/main/java/com/fitpilot/infrastructure/events/WorkoutCompletedEventHandler.java | A:relaysWorkoutAndProjectsPrAnalyticsAndNotificationsIdempotently | S:接口断言等待真实消费完成后读取 READY 计数，再重投事件核对纪录与通知不重复
-FitPilotLlmFlowIT.java[TA5S]: F:用回环模型桩验证主备切换、规则降级、审计和单场训练复盘的模型请求 | R:code:src/main/java/com/fitpilot/llm/infrastructure/OpenAiCompatibleClient.java,code:src/main/java/com/fitpilot/agent/application/WorkoutReviewService.java | A:primaryFallbackAndRuleFallbackRemainSafeAndAudited,reviewSendsOnlyTheSelectedWorkoutFactsToTheModel | S:每例重置模型桩并隔离熔断状态。复盘核对模型只收到所选场次的正式组证据，不传备注，也不触发意图分类
+FitPilotLlmFlowIT.java[TA5S]: F:用回环模型桩回归主备切换、规则降级、调用审计和单场复盘的全场证据 | R:code:src/main/java/com/fitpilot/llm/infrastructure/OpenAiCompatibleClient.java,code:src/main/java/com/fitpilot/agent/application/WorkoutReviewService.java | A:primaryFallbackAndRuleFallbackRemainSafeAndAudited,reviewSendsOnlyTheSelectedWorkoutFactsToTheModel | S:每例隔离熔断。复盘验证第十三个动作仍参与全场聚合，已截断明细、热身和私人备注不会污染相应指标或模型上下文，且不调用意图分类
 FitPilotRagFlowIT.java[TA7M]: F:用真实 PostgreSQL 和 Elasticsearch 验证双路检索、评测语料隔离及版本恢复 | R:code:src/main/java/com/fitpilot/rag/infrastructure/KnowledgeRepository.java,code:src/main/java/com/fitpilot/rag/infrastructure/ElasticsearchKnowledgeIndex.java | A:- | S:三个范围共享外部 ID 和类别，验证无类别查询及反馈过滤。重放旧领取并清理无范围旧分块。验证手动重建和指定文档删除栅栏前先等后台删除队列清空
 FitPilotRedisDegradationIT.java[TR5T]: F:在 Redis 连接拒绝时验证 readiness、数据库回源和并发本地限流 | R:code:src/main/java/com/fitpilot/infrastructure/performance/TwoLevelCache.java,code:src/main/java/com/fitpilot/infrastructure/performance/ApiRateLimitInterceptor.java | A:- | S:以真实 PostgreSQL 校验 24 个不同动作的响应与降级头并保持 15 秒批请求上限
 

@@ -29,8 +29,13 @@ public class WorkoutReviewService {
         var exercises = workout.exercises().stream().map(this::summarize).toList();
         int completedSets = exercises.stream().mapToInt(ExerciseSummary::completedSets).sum();
         int exercisesWithSets = (int) exercises.stream().filter(exercise -> exercise.completedSets() > 0).count();
+        var heaviest = exercises.stream().filter(exercise -> exercise.heaviestWeightKg() != null)
+                .max(Comparator.comparing(ExerciseSummary::heaviestWeightKg).thenComparing(ExerciseSummary::heaviestReps));
+        BigDecimal maxRpe = exercises.stream().map(ExerciseSummary::maxRpe).filter(Objects::nonNull)
+                .max(BigDecimal::compareTo).orElse(null);
         return new Review(workout.id(), workout.name(), workout.completedAt(), workout.durationSeconds(),
-                completedSets, exercisesWithSets, exercises.size(), exercises.stream().limit(MAX_EXERCISES).toList());
+                completedSets, exercisesWithSets, exercises.size(), heaviest.map(ExerciseSummary::heaviestWeightKg).orElse(null),
+                heaviest.map(ExerciseSummary::heaviestReps).orElse(null), maxRpe, exercises.stream().limit(MAX_EXERCISES).toList());
     }
 
     private ExerciseSummary summarize(WorkoutDtos.ExerciseView exercise) {
@@ -51,7 +56,7 @@ public class WorkoutReviewService {
 
     record Review(long workoutId, String name, LocalDateTime completedAt, Integer durationSeconds,
                   int completedWorkingSets, int exercisesWithWorkingSets, int exerciseCount,
-                  List<ExerciseSummary> exercises) {
+                  BigDecimal heaviestWeightKg, Integer heaviestReps, BigDecimal maxRpe, List<ExerciseSummary> exercises) {
         String fallbackAnswer() {
             if (completedWorkingSets == 0) return "这次训练没有已完成的正式组，暂时无法从训练记录判断完成度或给出负重建议。";
             String summary = "这次训练在 %d 个动作上完成了 %d 个正式组。".formatted(exercisesWithWorkingSets, completedWorkingSets);

@@ -92,6 +92,15 @@ class FitPilotLlmFlowIT {
                 INSERT INTO workout_set(workout_exercise_id,set_number,weight_kg,reps,rpe,is_warmup,completed_at)
                 VALUES (?,1,62.5,8,8,false,now()), (?,2,100,5,9,true,now())
                 """, exercise, exercise);
+        jdbc.update("""
+                INSERT INTO workout_exercise(workout_id,exercise_id,sequence,exercise_name)
+                SELECT ?, id, id, name FROM exercise WHERE id BETWEEN 2 AND 13
+                """, selected);
+        jdbc.update("""
+                INSERT INTO workout_set(workout_exercise_id,set_number,weight_kg,reps,rpe,is_warmup,completed_at)
+                SELECT id, 1, 85, CASE WHEN sequence=13 THEN 5 ELSE 4 END, 7, false, now()
+                FROM workout_exercise WHERE workout_id=? AND sequence IN (2, 13)
+                """, selected);
         String question = "复盘训练并调整计划";
         JsonNode reply = call(post("/api/v1/agent/sessions/" + session(token) + "/messages")
                 .header("Authorization", bearer(token)).contentType("application/json")
@@ -102,7 +111,8 @@ class FitPilotLlmFlowIT {
         assertThat(reply.path("confirmationRequired").asBoolean()).isFalse();
         assertThat(FALLBACK_REQUESTS).hasSize(1);
         JsonNode messages = FALLBACK_REQUESTS.element().path("messages");
-        assertThat(messages.get(0).path("content").asText()).contains("using only supplied tool results");
+        assertThat(messages.get(0).path("content").asText())
+                .contains("using only supplied tool results", "use its top-level totals");
         String userPrompt = messages.get(1).path("content").asText();
         String separator = "\nSERVER_TOOL_CONTEXT:\n";
         assertThat(userPrompt).startsWith("USER_REQUEST:\n" + question + separator)
@@ -111,7 +121,11 @@ class FitPilotLlmFlowIT {
         assertThat(context.size()).isEqualTo(1);
         JsonNode workout = context.path("get_workout_review");
         assertThat(workout.path("workoutId").asLong()).isEqualTo(selected);
-        assertThat(workout.path("completedWorkingSets").asInt()).isEqualTo(1);
+        assertThat(workout.path("completedWorkingSets").asInt()).isEqualTo(3);
+        assertThat(workout.path("heaviestWeightKg").asDouble()).isEqualTo(85);
+        assertThat(workout.path("heaviestReps").asInt()).isEqualTo(5);
+        assertThat(workout.path("maxRpe").asInt()).isEqualTo(8);
+        assertThat(workout.path("exercises").size()).isEqualTo(12);
         JsonNode summary = workout.path("exercises").get(0);
         assertThat(summary.path("exerciseName").asText()).isEqualTo("卧推快照");
         assertThat(summary.path("targetSets").asInt()).isEqualTo(3);
