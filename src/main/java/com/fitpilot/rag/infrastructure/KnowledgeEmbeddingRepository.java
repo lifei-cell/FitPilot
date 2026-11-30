@@ -4,9 +4,11 @@ import com.fitpilot.rag.domain.KnowledgeModels.DocumentVersion;
 import com.fitpilot.rag.domain.KnowledgeModels.SearchHit;
 import com.fitpilot.rag.domain.RagCorpus;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.SqlParameterValue;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.sql.Types;
 import java.util.List;
 import java.util.OptionalInt;
 import java.util.UUID;
@@ -26,11 +28,13 @@ public class KnowledgeEmbeddingRepository {
 
     public List<SearchHit> search(String spaceKey, float[] embedding, String category, int limit, RagCorpus corpus) {
         if (vectorIsZero(embedding)) return List.of();
-        String vector = vectorLiteral(embedding);
-        // Filter before scoring: neither an ANN graph nor a distance calculation spans model spaces.
+        // Let PostgreSQL infer vector so a generic plan does not parse a string for every candidate.
+        var vector = new SqlParameterValue(Types.OTHER, vectorLiteral(embedding));
+        // Rank eligible rows by exact distance without materializing the full set of vectors.
         return jdbc.query("""
-                WITH eligible AS MATERIALIZED (
-                    SELECT e.chunk_id, e.embedding FROM knowledge_chunk_embedding e
+                WITH nearest AS (
+                    SELECT e.chunk_id, e.embedding <=> ?::vector AS distance
+                    FROM knowledge_chunk_embedding e
                     JOIN knowledge_chunk c ON c.id=e.chunk_id
                     JOIN knowledge_document d ON d.id=c.document_id
                     WHERE e.space_key=? AND c.chunk_type='CHILD' AND d.corpus_scope=?
@@ -38,12 +42,13 @@ public class KnowledgeEmbeddingRepository {
                       AND (CAST(? AS text) IS NULL OR LOWER(d.category)=LOWER(?))
                       AND (d.effective_from IS NULL OR d.effective_from<=CURRENT_TIMESTAMP)
                       AND (d.expires_at IS NULL OR d.expires_at>CURRENT_TIMESTAMP)
+                      AND vector_norm(e.embedding)>0
+                    ORDER BY distance, e.chunk_id LIMIT ?
                 )
-                SELECT chunk_id, 1 - (embedding <=> ?::vector) AS score
-                FROM eligible WHERE vector_norm(embedding)>0
-                ORDER BY embedding <=> ?::vector, chunk_id LIMIT ?
+                SELECT chunk_id, 1 - distance AS score
+                FROM nearest ORDER BY distance, chunk_id
                 """, (rs, row) -> new SearchHit(rs.getObject(1, UUID.class), rs.getDouble(2)),
-                spaceKey, corpus.key(), category, category, vector, vector, limit);
+                vector, spaceKey, corpus.key(), category, category, limit);
     }
 
     public List<ChunkInput> missing(DocumentVersion doc, String spaceKey, RagCorpus corpus) {

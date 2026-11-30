@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-11-19T00:38:46Z",
-  "updated_at": "2026-11-29T06:32:13Z",
+  "updated_at": "2026-11-30T01:23:12Z",
   "files": {
     ".dockerignore": {
       "role": "index",
@@ -95,9 +95,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "84d98021a29cbd9d8264aae0a680f0789a0c49170ed869eaae721786730f7a1b",
-      "size": 153120,
-      "normalized_sha256": "84d98021a29cbd9d8264aae0a680f0789a0c49170ed869eaae721786730f7a1b"
+      "sha256": "4c40628d635b544b2cc5e0c989f20c07bd71fafc322745efabf8a94f3fe4ddd4",
+      "size": 154050,
+      "normalized_sha256": "4c40628d635b544b2cc5e0c989f20c07bd71fafc322745efabf8a94f3fe4ddd4"
     },
     "aoci.database.txt": {
       "role": "index",
@@ -413,9 +413,9 @@
     },
     "docs/architecture/v3-rag.md": {
       "role": "index",
-      "sha256": "ff5b3f20a92df0380cdc77012cbf84c7d22118f087f9578a2cee7c458a61d7c7",
-      "size": 6821,
-      "normalized_sha256": "ff5b3f20a92df0380cdc77012cbf84c7d22118f087f9578a2cee7c458a61d7c7"
+      "sha256": "ec87c6c76229ef2badb995fd396dd90349bd7e6b660f3fd0d425e10ef038a789",
+      "size": 8424,
+      "normalized_sha256": "ec87c6c76229ef2badb995fd396dd90349bd7e6b660f3fd0d425e10ef038a789"
     },
     "docs/architecture/v4-agent.md": {
       "role": "index",
@@ -1299,6 +1299,12 @@
       "size": 8991,
       "normalized_sha256": "80945c4e2c87459449e6fe452794a5c768475d53a7a7181d907f0a55f2dbb2bb"
     },
+    "scripts/performance/rag-vector-search-fixture.sql": {
+      "role": "index",
+      "sha256": "33a31b3e4f2170bd271ee55c1caee3b686c9e124e28473431602ae3e0a3efd66",
+      "size": 2090,
+      "normalized_sha256": "33a31b3e4f2170bd271ee55c1caee3b686c9e124e28473431602ae3e0a3efd66"
+    },
     "scripts/performance/run-architecture-comparison.ps1": {
       "role": "index",
       "sha256": "7915fe512877bdeed654a36696b08fcc5935ea9ece6a37e47f22d7813b5675b8",
@@ -1310,6 +1316,12 @@
       "sha256": "142b9bb63d8ed6c557dd9f952db425286c06c4d40047d44597cbd7267886cfc1",
       "size": 2964,
       "normalized_sha256": "142b9bb63d8ed6c557dd9f952db425286c06c4d40047d44597cbd7267886cfc1"
+    },
+    "scripts/performance/run-rag-vector-search.py": {
+      "role": "index",
+      "sha256": "24cc8b4e77ffcbcd7b0510e1cb56f25df66acf6b34bb2b73df9e4a19b1121c44",
+      "size": 6781,
+      "normalized_sha256": "24cc8b4e77ffcbcd7b0510e1cb56f25df66acf6b34bb2b73df9e4a19b1121c44"
     },
     "scripts/performance/run-workout-write-load.ps1": {
       "role": "index",
@@ -2393,9 +2405,9 @@
     },
     "src/main/java/com/fitpilot/rag/infrastructure/KnowledgeEmbeddingRepository.java": {
       "role": "index",
-      "sha256": "8f65a206b83680df7c81839c5acaacca53955cd42cd9a7d08339b4fb5e018f7d",
-      "size": 4589,
-      "normalized_sha256": "8f65a206b83680df7c81839c5acaacca53955cd42cd9a7d08339b4fb5e018f7d"
+      "sha256": "30878e5593645a5e69f2f2ef1f0f01a06b78590560ba1bb4519778759990430c",
+      "size": 4843,
+      "normalized_sha256": "30878e5593645a5e69f2f2ef1f0f01a06b78590560ba1bb4519778759990430c"
     },
     "src/main/java/com/fitpilot/rag/infrastructure/KnowledgeRepository.java": {
       "role": "index",
@@ -3089,9 +3101,9 @@
     },
     "src/test/java/com/fitpilot/rag/infrastructure/KnowledgeEmbeddingMigrationIT.java": {
       "role": "index",
-      "sha256": "136260a8347208a13ca479028ba5306ae48c7c1b7b7d8c946655a0dba2af3e8f",
-      "size": 4427,
-      "normalized_sha256": "136260a8347208a13ca479028ba5306ae48c7c1b7b7d8c946655a0dba2af3e8f"
+      "sha256": "016d6f68a73a91ca10dd9e387b899cb35dada2a6c1b624f921c0d70f336bbe64",
+      "size": 5989,
+      "normalized_sha256": "016d6f68a73a91ca10dd9e387b899cb35dada2a6c1b624f921c0d70f336bbe64"
     },
     "src/test/java/com/fitpilot/rag/infrastructure/RagCorpusMigrationIT.java": {
       "role": "index",

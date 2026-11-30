@@ -17,6 +17,7 @@ import org.testcontainers.utility.DockerImageName;
 
 import java.util.List;
 import java.util.OptionalInt;
+import java.util.Properties;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -29,6 +30,9 @@ class KnowledgeEmbeddingMigrationIT {
     @Test
     void preservesUnknownLegacyVectorsAndIsolatesPreparedModels() {
         var source = new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+        var connectionProperties = new Properties();
+        connectionProperties.setProperty("prepareThreshold", "1");
+        source.setConnectionProperties(connectionProperties);
         Flyway.configure().dataSource(source).target("23").load().migrate();
         var jdbc = new JdbcTemplate(source);
         UUID document = UUID.randomUUID();
@@ -65,11 +69,32 @@ class KnowledgeEmbeddingMigrationIT {
         assertThat(repository.search("model-b", query, null, 5, RagCorpus.LIVE)).containsExactly(new SearchHit(chunk, -1));
         assertThat(repository.search("model-b", query, "other-category", 5, RagCorpus.LIVE)).isEmpty();
 
+        UUID tied = new UUID(0, 0);
+        UUID zero = new UUID(0, 1);
+        jdbc.update("""
+                INSERT INTO knowledge_chunk(id,document_id,chunk_type,ordinal,content,lexical_text,char_count)
+                VALUES (?,?,'CHILD',1,'tied','tied',4), (?,?,'CHILD',2,'zero','zero',4)
+                """, tied, document, zero, document);
+        assertThat(repository.insert(tied, "model-a", query)).isEqualTo(1);
+        assertThat(repository.insert(zero, "model-a", new float[384])).isEqualTo(1);
+        assertThat(repository.search("model-a", query, "TEST-SPACE", 1, RagCorpus.LIVE))
+                .containsExactly(new SearchHit(tied, 1));
+        transactions.executeWithoutResult(status -> {
+            jdbc.execute("SET LOCAL plan_cache_mode=force_generic_plan");
+            assertThat(repository.search("model-a", query, null, 5, RagCorpus.LIVE))
+                    .containsExactly(new SearchHit(tied, 1), new SearchHit(chunk, 1));
+            assertThat(jdbc.queryForObject("""
+                    SELECT parameter_types[1]::text FROM pg_prepared_statements
+                    WHERE statement LIKE 'WITH nearest AS%' AND generic_plans>0
+                    """, String.class)).isEqualTo("vector");
+        });
+        assertThat(repository.search("model-a", new float[384], null, 5, RagCorpus.LIVE)).isEmpty();
+
         jdbc.update("UPDATE knowledge_document SET version=2 WHERE id=?", document);
         OptionalInt stale = transactions.execute(status -> repository.storeIfCurrent(version, "late-model", RagCorpus.LIVE,
                 List.of(new ChunkVector(chunk, query))));
         assertThat(stale).isEmpty();
-        jdbc.update("DELETE FROM knowledge_chunk WHERE id=?", chunk);
+        jdbc.update("DELETE FROM knowledge_chunk WHERE document_id=?", document);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM knowledge_chunk_embedding", Long.class)).isZero();
     }
 }

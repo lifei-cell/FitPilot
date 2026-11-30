@@ -103,7 +103,7 @@ project-structure.md[SG4T]: F:定义 Maven 后端、独立 Web、模块边界、
 ===/<repository>/docs/architecture/===
 v1-performance.md[SP5T]: F:说明 V1 缓存、Redis 幂等、限流和故障降级读写契约 | R:code:docs/release/short-ttl-cache-consistency.md | A:- | S:缓存读与限流冷却后分别单探测。L2 失效仍尝试删除，陈旧窗口从最后一次旧值回填算
 v2-events.md[SM5T]: F:说明 Workout/PR 事件的 Outbox、Inbox、死信和恢复契约 | R:code:docs/release/outbox-claim-ownership.md | A:fitness.workout.completed,fitness.personal-record.created | S:-
-v3-rag.md[SA5S]: F:说明带引用的混合检索、语料隔离以及嵌入模型预热、切换和回退流程 | R:code:src/main/resources/db/migration/V22__isolate_rag_evaluation_corpora.sql,code:src/main/resources/db/migration/V24__isolate_knowledge_embedding_spaces.sql,code:docs/runbooks/release-rollback.md | A:/reembed,EMBEDDING_MODEL_REVISION | S:V22 须停旧后端和评测。V24 滚动发布时保持当前模型配置，旧代码完全退出后再切换；准备期更新的文档要补算
+v3-rag.md[SA5S]: F:说明带引用的混合检索、语料隔离、模型版本操作与向量查询对照 | R:code:src/main/resources/db/migration/V22__isolate_rag_evaluation_corpora.sql,code:src/main/resources/db/migration/V24__isolate_knowledge_embedding_spaces.sql,code:docs/runbooks/release-rollback.md,code:scripts/performance/run-rag-vector-search.py | A:/reembed,EMBEDDING_MODEL_REVISION | S:V22 先停旧后端和评测。V24 滚动发布保持现有模型，旧代码退出后再切换，准备期发生换版的文档须补算。延迟对照只涵盖单连接数据库查询
 v4-agent.md[SA5T]: F:说明单 Agent 工作流的编排分工、工具授权、确认及审计边界 | R:code:docs/architecture/v5-production.md | A:RULE_WORKFLOW | S:未确认零业务写；确认只创建草稿并受身份及重放规则约束
 v5-production.md[SG5T]: F:描述模型网关、评测生命周期、观测与容器交付门禁 | R:code:docs/architecture/v4-agent.md,code:docs/runbooks/release-rollback.md,code:src/main/java/com/fitpilot/infrastructure/scheduling/BackgroundSchedulingConfig.java | A:- | S:评测心跳和恢复不使用普通后台调度池。模型不拥有授权和写入权，发布证据需区分本机与生产环境
 v6-ai-product.md[SA5T]: F:说明 V6 持久会话、可解释计划调整、产品指标和 RAG 治理 | R:code:docs/release/ai-product-value-metrics-validation.md | A:- | S:保留期跳过有效待确认动作。进阶需可比较的训练量及已提交的个人纪录消费回执
@@ -295,6 +295,8 @@ run-dual-instance-event-recovery.ps1[TR6S]: F:在隔离双实例拓扑演练持�
 run-architecture-comparison.ps1[TP5T]: F:执行事件、缓存与检索三个 JVM 对照入口并归档环境和原始结果 | R:code:docs/performance/architecture-comparison-protocol.md | A:COMPARISON=PASS | S:-
 run-outbox-backlog.ps1[TM5T]: F:执行 Outbox 积压处理实验，保存参数、源散列、日志与结果 | R:code:src/test/java/com/fitpilot/infrastructure/events/OutboxBacklogBenchmark.java | A:OUTBOX_BACKLOG=PASS | S:-
 run-workout-write-load.ps1[TP5T]: F:按并发、用户、热训练与重放参数运行训练写基准并保留证据 | R:code:src/test/java/com/fitpilot/performance/WorkoutWriteLoadBenchmark.java | A:WRITE_LOAD=PASS | S:-
+rag-vector-search-fixture.sql[TP4T]: F:按档追加合成文档及父子块，为同一批子块生成三个模型空间的固定维度向量 | R:code:scripts/performance/run-rag-vector-search.py | A:first_document,last_document | S:含独立评测范围、失效文档和零向量，每档重采样表统计
+run-rag-vector-search.py[TP5S]: F:在独立 pgvector 数据库比较 V24 基线和当前召回 SQL，输出耗时原始样本及执行计划 | R:code:scripts/performance/rag-vector-search-fixture.sql,code:src/main/java/com/fitpilot/rag/infrastructure/KnowledgeEmbeddingRepository.java | A:- | S:从源码取两版语句并按实际绑定类型准备，覆盖有无类别以及定制与通用计划。交替执行并校对前 30 项顺序和分数，任何差异即失败
 
 ===/<repository>/scripts/production-validation/===
 collect-runtime-evidence.ps1[OO4T]: F:定期采集容器资源、Prometheus 摘要和事件状态为 JSONL | R:- | A:OutputDirectory,IntervalSeconds | S:-
@@ -610,7 +612,7 @@ OpenAiCompatibleEmbeddingProvider.java[IA6T]: F:调用兼容端点、校验向�
 ElasticsearchKnowledgeIndex.java[IA8M]: F:发布和删除固定槽位的版本化分块并按语料范围执行 BM25 | R:code:src/main/java/com/fitpilot/rag/application/KnowledgeIndexingService.java,code:src/main/java/com/fitpilot/rag/domain/KnowledgeModels.java | A:ensureIndex,publish,search,deleteDocument | S:候选按 corpusScope 精确过滤，未重建的无范围旧条目不参与检索。槽位使用 external_gte 和墓碑防迟到覆盖，历史无槽位清理限文档和版本并检查响应
 KnowledgeRepository.java[PA8M]: F:持久化语料文档及版本化分块，协调向量写入与词法索引领取、回写和删除 | R:code:src/main/resources/db/migration/V21__fence_knowledge_index_versions.sql,code:src/main/resources/db/migration/V22__isolate_rag_evaluation_corpora.sql,code:src/main/java/com/fitpilot/rag/infrastructure/KnowledgeEmbeddingRepository.java | A:replace,claimIndexing,markIndexed,contexts,requestDelete | S:按范围与外部 ID 原子换版和保存分块向量，保留最大槽位并撤销旧删除。词法回写核对文档版本与领取令牌；引用回读按范围、状态及有效期校验
 RagGovernanceRepository.java[PA7M]: F:保存检索反馈、文档修订和删除任务，为反馈样本提供版本化语料 | R:code:src/main/resources/db/migration/V21__fence_knowledge_index_versions.sql,code:src/main/resources/db/migration/V22__isolate_rag_evaluation_corpora.sql | A:saveRetrieval,evaluationCorpus,revision,review,claimDeletionTasks,deletionSucceeded | S:反馈语料和版本只取 live。删除回写按版本和尝试次数校验，成功先锁文档再更新任务；反馈重提交使相关动态样本失效
-KnowledgeEmbeddingRepository.java[PA8T]: F:持久化分块在各模型空间的向量并执行空间内的精确余弦召回 | R:database://fitpilot/public/knowledge_chunk_embedding,code:src/main/java/com/fitpilot/rag/infrastructure/KnowledgeRepository.java | A:search,missing,storeIfCurrent | S:先物化匹配空间、语料及有效期的集合，再计算距离。补算与换版及删除共用文档行锁，晚到结果不能写到其他版本；重复写入由复合键去重
+KnowledgeEmbeddingRepository.java[PA8T]: F:持久化各模型空间的分块向量，在符合范围及有效性约束的子块中做精确余弦召回 | R:database://fitpilot/public/knowledge_chunk_embedding,code:src/main/java/com/fitpilot/rag/infrastructure/KnowledgeRepository.java | A:search,missing,storeIfCurrent | S:查询向量让 PostgreSQL 推断为 vector，避免通用计划逐行解析。距离同分按 UUID 排序。补算与换版及删除共用文档行锁，拒绝晚到旧版，重复写入由复合键去重
 
 ===/<repository>/src/main/java/com/fitpilot/rag/processing/===
 DocumentParser.java[KA4T]: F:将 Markdown 归一化并按标题提取内容段，纯文本保留为单段 | R:- | A:parse | S:-
@@ -931,7 +933,7 @@ PersonalRecordProjectionIT.java[TB6S]: F:用真实 PostgreSQL 验证乱序、重
 
 ===/<repository>/src/test/java/com/fitpilot/rag/infrastructure/===
 RagCorpusMigrationIT.java[TA6T]: F:在真实 PostgreSQL 验证 V21 数据经 V22 升级后的语料隔离 | R:code:src/main/resources/db/migration/V22__isolate_rag_evaluation_corpora.sql | A:- | S:涵盖两种旧外部 ID 和只保存在历史修订中的运行标识，并验证线上文档重新排队
-KnowledgeEmbeddingMigrationIT.java[TA6T]: F:用真实 pgvector 验证旧向量迁移、模型空间并存与回退及后台补算的版本防护 | R:code:src/main/resources/db/migration/V24__isolate_knowledge_embedding_spaces.sql,code:src/main/java/com/fitpilot/rag/infrastructure/KnowledgeEmbeddingRepository.java | A:preservesUnknownLegacyVectorsAndIsolatesPreparedModels | S:在 V23 放入无来源向量，升级后仍保留原值但不命中。在同一子块写入两个方向相反的空间向量，分别验证仅按匹配空间打分
+KnowledgeEmbeddingMigrationIT.java[TA6S]: F:在真实 pgvector 校验旧向量兼容、模型空间隔离、精确候选顺序和补算版本防护 | R:code:src/main/resources/db/migration/V24__isolate_knowledge_embedding_spaces.sql,code:src/main/java/com/fitpilot/rag/infrastructure/KnowledgeEmbeddingRepository.java | A:preservesUnknownLegacyVectorsAndIsolatesPreparedModels | S:V23 无来源向量在升级后仍保留但不会命中。对立向量区分两空间。强制通用计划检查实际查询参数为 vector，并核验同分破平与零向量排除
 
 ===/<repository>/deploy/k8s/overlays/production-schema-status/===
 kustomization.yml[OV6T]: F:基于迁移资源运行候选镜像的只读 Flyway 状态探测 | R:code:deploy/k8s/overlays/production-migration/kustomization.yml,code:src/main/java/com/fitpilot/deployment/FlywaySchemaStatusMain.java | A:Job fitpilot-schema-status | S:探测采用独立 Job 名称并禁用重试，避免多个尝试混淆日志结果
