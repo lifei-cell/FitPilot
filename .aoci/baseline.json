@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-11-19T00:38:46Z",
-  "updated_at": "2026-11-30T07:25:39Z",
+  "updated_at": "2026-11-30T07:35:51Z",
   "files": {
     ".dockerignore": {
       "role": "index",
@@ -95,9 +95,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "d44fc283f9c13371b9cddcc30739be06a2393cfcfd2984e2a77d1fe3520dc582",
-      "size": 155077,
-      "normalized_sha256": "d44fc283f9c13371b9cddcc30739be06a2393cfcfd2984e2a77d1fe3520dc582"
+      "sha256": "200bb678b2352b74d460e65d355af2c6671a14029052d9e7b0b4a39ffb7ef300",
+      "size": 155464,
+      "normalized_sha256": "200bb678b2352b74d460e65d355af2c6671a14029052d9e7b0b4a39ffb7ef300"
     },
     "aoci.database.txt": {
       "role": "index",
@@ -3225,6 +3225,12 @@
       "size": 6260,
       "normalized_sha256": "853dad67f23fc350a35f040db9eaaa1202ccf9dbb191f2f55f6683d3dc6c15ee"
     },
+    "web/e2e/workout-history.spec.ts": {
+      "role": "observe",
+      "sha256": "f48174338550062c6800c01626bfcd180bdf7c02201bf86908458088350d8e29",
+      "size": 4019,
+      "normalized_sha256": "f48174338550062c6800c01626bfcd180bdf7c02201bf86908458088350d8e29"
+    },
     "web/eslint.config.js": {
       "role": "index",
       "sha256": "a69e6a44363467f668ed76866e128241feb8502e2146be595a923a8400443c97",
@@ -3579,11 +3585,17 @@
       "size": 3053,
       "normalized_sha256": "f5d382a1db885bc7f4045105d118d46f67197198117591809ca8fa0d5561fae6"
     },
+    "web/src/features/workout/WorkoutHistoryFilters.tsx": {
+      "role": "index",
+      "sha256": "0548c694aaedfa984aba2a882e51538411200f9a81c30e76a3a5a396cc3ea9c7",
+      "size": 2068,
+      "normalized_sha256": "0548c694aaedfa984aba2a882e51538411200f9a81c30e76a3a5a396cc3ea9c7"
+    },
     "web/src/features/workout/WorkoutHistoryPanel.tsx": {
       "role": "index",
-      "sha256": "62aae63f33f60f60dccbf87d6305908e075e58f1154c24ba69a044dd7e449e80",
-      "size": 6829,
-      "normalized_sha256": "62aae63f33f60f60dccbf87d6305908e075e58f1154c24ba69a044dd7e449e80"
+      "sha256": "50b7b3d766ed0cf51f909718fe498c104befe7ebd668b7c93bbde0d538df4114",
+      "size": 7248,
+      "normalized_sha256": "50b7b3d766ed0cf51f909718fe498c104befe7ebd668b7c93bbde0d538df4114"
     },
     "web/src/features/workout/WorkoutProgressSummary.tsx": {
       "role": "index",
@@ -3647,9 +3659,9 @@
     },
     "web/src/features/workout/workout-history-panel.css": {
       "role": "index",
-      "sha256": "6541b8acf5109d09dfe152b460011ef9b8244332cd839ef4185aa6c0166096b7",
-      "size": 1487,
-      "normalized_sha256": "6541b8acf5109d09dfe152b460011ef9b8244332cd839ef4185aa6c0166096b7"
+      "sha256": "ca06a9e697daaa1213a74bf034372b2626b204f3286c5988a489764796b572c7",
+      "size": 2522,
+      "normalized_sha256": "ca06a9e697daaa1213a74bf034372b2626b204f3286c5988a489764796b572c7"
     },
     "web/src/features/workout/workout-progress.css": {
       "role": "index",
@@ -3683,9 +3695,9 @@
     },
     "web/src/features/workout/workoutQueries.ts": {
       "role": "index",
-      "sha256": "c142617fca7b651c32400516437b05710e4a9f9363b4bae33aabc1966fab4fc7",
-      "size": 2344,
-      "normalized_sha256": "c142617fca7b651c32400516437b05710e4a9f9363b4bae33aabc1966fab4fc7"
+      "sha256": "bcb51afbebee1d1ace53feb4cc30b2190a907a144c204afcfdd9f6a5c1ac372e",
+      "size": 3142,
+      "normalized_sha256": "bcb51afbebee1d1ace53feb4cc30b2190a907a144c204afcfdd9f6a5c1ac372e"
     },
     "web/src/features/workout/workoutRecovery.test.ts": {
       "role": "observe",

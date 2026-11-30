@@ -5,6 +5,59 @@
   list-style: none;
 }
 
+.workout-history-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
+  gap: 10px 12px;
+  margin-bottom: 14px;
+}
+
+.workout-history-filters label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.workout-history-filters input,
+.workout-history-filters select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #0d1110;
+  color: #f4f7f3;
+  color-scheme: dark;
+  font: inherit;
+}
+
+.workout-history-filters .form-error,
+.workout-history-filters .action-row {
+  grid-column: 1 / -1;
+}
+
+.workout-history-filters .form-error {
+  margin: 0;
+}
+
+.workout-history-filters .action-row {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 540px) {
+  .workout-history-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .workout-history-filters > label:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
 .workout-history-list > li {
   padding: 12px 0;
   border-top: 1px solid var(--line);
@@ -71,6 +124,7 @@
 }
 
 .workout-history-pagination button,
+.workout-history-filters button,
 .workout-history-actions button,
 .workout-history-content .workout-completion-actions a,
 .workout-history-exercises .secondary-button {

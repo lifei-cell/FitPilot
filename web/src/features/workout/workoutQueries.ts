@@ -1,6 +1,6 @@
 import { queryOptions, skipToken } from "@tanstack/react-query";
 import { accessTokenSubject, api } from "../../api/client";
-import type { PlanDay, Workout, WorkoutSet } from "../../api/types";
+import type { PageResult, PlanDay, Workout, WorkoutSet, WorkoutSummary } from "../../api/types";
 
 export function startWorkout(trainingPlanId: number, trainingPlanDayId: number) {
   return api<Workout>("/workouts", {
@@ -14,6 +14,21 @@ export function startFirstWorkout({ body, key }: { body: string; key: string }) 
     method: "POST",
     headers: { "Idempotency-Key": key },
     body,
+  });
+}
+
+export type WorkoutHistoryFilter = { status?: string; startDate?: string; endDate?: string };
+
+export function workoutHistoryQuery(page: number, { status, startDate, endDate }: WorkoutHistoryFilter) {
+  const params = new URLSearchParams({ size: "10", page: String(page) });
+  if (status) params.set("status", status);
+  if (startDate) params.set("startDate", `${startDate}T00:00:00`);
+  // The API uses an inclusive end and PostgreSQL stores microsecond precision.
+  if (endDate) params.set("endDate", `${endDate}T23:59:59.999999`);
+  const query = params.toString();
+  return queryOptions({
+    queryKey: ["workout-history", "list", accessTokenSubject(), query],
+    queryFn: ({ signal }) => api<PageResult<WorkoutSummary>>(`/workouts?${query}`, { signal }),
   });
 }
 

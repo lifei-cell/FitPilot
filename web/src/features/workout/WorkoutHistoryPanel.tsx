@@ -1,10 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../../api/client";
-import type { PageResult, Workout, WorkoutSummary } from "../../api/types";
+import type { Workout } from "../../api/types";
 import { Empty, Panel, SectionTitle, Status } from "../../components/PageParts";
 import { WorkoutReviewLink } from "../agent/WorkoutReviewLink";
 import { WorkoutCompletionPanel } from "./WorkoutCompletionPanel";
+import { WorkoutHistoryFilters } from "./WorkoutHistoryFilters";
+import { workoutHistoryQuery, type WorkoutHistoryFilter } from "./workoutQueries";
 import "./workout-history-panel.css";
 
 type HistoryView = "detail" | "summary";
@@ -12,15 +14,19 @@ type HistoryView = "detail" | "summary";
 export function WorkoutHistoryPanel() {
   const [selection, setSelection] = useState<{ workoutId: number; view: HistoryView } | null>(null);
   const [page, setPage] = useState(1);
-  const history = useQuery({
-    queryKey: ["workout-history", "list", page],
-    queryFn: ({ signal }) => api<PageResult<WorkoutSummary>>(`/workouts?size=10&page=${page}`, { signal }),
-  });
+  const [filter, setFilter] = useState<WorkoutHistoryFilter>({});
+  const history = useQuery(workoutHistoryQuery(page, filter));
+  const filtered = Boolean(filter.status || filter.startDate || filter.endDate);
   const totalPages = history.data?.pages ?? 0;
 
   function changePage(next: number) {
     setSelection(null);
     setPage(next);
+  }
+
+  function applyFilter(next: WorkoutHistoryFilter) {
+    setFilter(next);
+    changePage(1);
   }
 
   function toggle(workoutId: number, view: HistoryView) {
@@ -31,6 +37,7 @@ export function WorkoutHistoryPanel() {
   return (
     <Panel>
       <SectionTitle title="训练历史" />
+      <WorkoutHistoryFilters onApply={applyFilter} />
       {history.isPending ? <p role="status">{history.isPaused ? "联网后加载训练记录。" : "正在加载训练记录…"}</p>
         : history.isError && !history.data ? (
           <>
@@ -76,8 +83,9 @@ export function WorkoutHistoryPanel() {
               );
             })}
           </ul>
-        ) : page === 1 ? <Empty title="暂无训练记录" text="开始训练后，记录会出现在这里。" />
-          : <p>本页暂无训练记录。</p>}
+        ) : page > 1 ? <p>本页暂无训练记录。</p>
+          : filtered ? <Empty title="没有符合条件的训练" text="可以调整日期或状态，也可以清除筛选。" />
+          : <Empty title="暂无训练记录" text="开始训练后，记录会出现在这里。" />}
       {(totalPages > 1 || page > 1) && (
         <nav className="workout-history-pagination" aria-label="训练历史分页">
           <button type="button" className="secondary-button" disabled={page <= 1}
