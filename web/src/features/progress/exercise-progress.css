@@ -43,6 +43,22 @@
   min-height: 44px;
 }
 
+.exercise-progress-ranges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.exercise-progress-ranges button {
+  min-height: 44px;
+}
+
+.exercise-progress-ranges button[aria-pressed="true"] {
+  border-color: var(--lime);
+  color: var(--lime);
+}
+
 .exercise-progress-reading {
   margin: 0 0 8px;
   font-size: 13px;

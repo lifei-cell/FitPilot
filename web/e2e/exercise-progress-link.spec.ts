@@ -2,8 +2,12 @@ import { expect, test, type Page } from "@playwright/test";
 
 const token = "header.eyJzdWIiOiI5OSJ9.signature";
 const progressPoints = [
+  { date: "2026-08-10", maxWeight: 70, estimated1rm: 84 },
+  { date: "2026-10-31", maxWeight: 80, estimated1rm: 100 },
+  { date: "2026-11-01", maxWeight: 77.7, estimated1rm: 94.01 },
   { date: "2026-11-10", maxWeight: 72.5, estimated1rm: 87 },
   { date: "2026-11-20", maxWeight: 77.5, estimated1rm: 93 },
+  { date: "2026-11-25" },
 ];
 
 async function mockProgress(page: Page) {
@@ -73,6 +77,50 @@ test("手机从练后小结打开不在首批目录的动作趋势，并可重�
   await page.goBack();
   await expect(picker).toHaveValue("94");
   await expect(reading).toBeVisible();
+});
+
+test.describe("力量趋势时间范围", () => {
+  test.use({ timezoneId: "Asia/Shanghai" });
+
+  test("只比较范围内首尾训练日，并区分单条记录和无记录", async ({ page }) => {
+    await page.setViewportSize({ width: 393, height: 851 });
+    await page.clock.setFixedTime(new Date("2026-11-29T16:30:00Z"));
+    await page.addInitScript((accessToken) => sessionStorage.setItem("fitpilot_access", accessToken), token);
+    const { requests, restoreProgress } = await mockProgress(page);
+    restoreProgress();
+    await page.goto("/progress?exercise=94");
+    const ranges = page.getByRole("group", { name: "力量趋势时间范围" });
+    const all = ranges.getByRole("button", { name: "全部" });
+    const month = ranges.getByRole("button", { name: "近 30 天" });
+    const quarter = ranges.getByRole("button", { name: "近 90 天" });
+    await expect(all).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByText("2026-08-10 至 2026-11-20 · 最大重量变化 +7.5 kg · 预估 1RM 变化 +9 kg")).toBeVisible();
+    const initialRequests = requests.length;
+
+    await month.click();
+    await expect(month).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByText("2026-11-01 至 2026-11-20 · 最大重量变化 -0.2 kg · 预估 1RM 变化 -1.01 kg")).toBeVisible();
+    await quarter.click();
+    await expect(page.getByText("2026-10-31 至 2026-11-20 · 最大重量变化 -2.5 kg · 预估 1RM 变化 -7 kg")).toBeVisible();
+    expect(requests).toHaveLength(initialRequests);
+
+    await page.clock.setFixedTime(new Date("2026-12-19T04:00:00Z"));
+    await month.click();
+    await expect(page.getByText(/只有一个训练日/)).toBeVisible();
+    await expect(page.getByText(/最大重量变化/)).toHaveCount(0);
+
+    await quarter.click();
+    await page.clock.setFixedTime(new Date("2026-12-20T04:00:00Z"));
+    await month.click();
+    await expect(page.getByRole("status").filter({ hasText: "此范围有训练记录，暂无负重数据" })).toBeVisible();
+    await quarter.click();
+    await page.clock.setFixedTime(new Date("2026-12-25T04:00:00Z"));
+    await month.click();
+    await expect(page.getByRole("status").filter({ hasText: "此范围暂无训练记录" })).toBeVisible();
+    await expect(page.getByText(/最大重量 77\.5 kg/)).toHaveCount(0);
+    await all.click();
+    await expect(page.getByText(/最大重量变化 \+7\.5 kg/)).toBeVisible();
+  });
 });
 
 test("登录后保留趋势地址，已下架和无效链接可以切换到可用动作", async ({ page }) => {

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-11-19T00:38:46Z",
-  "updated_at": "2026-11-30T12:38:22Z",
+  "updated_at": "2026-11-30T14:57:09Z",
   "files": {
     ".dockerignore": {
       "role": "index",
@@ -95,9 +95,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "551ec98476b274bb4cdea7b97af790dc9f48cc55ff2256225e0893d608d59c4c",
-      "size": 159177,
-      "normalized_sha256": "551ec98476b274bb4cdea7b97af790dc9f48cc55ff2256225e0893d608d59c4c"
+      "sha256": "622e37c328aae3d1f735415d4b36e43e620e6d68b0caf4a7da1d2ee43bf22daf",
+      "size": 159662,
+      "normalized_sha256": "622e37c328aae3d1f735415d4b36e43e620e6d68b0caf4a7da1d2ee43bf22daf"
     },
     "aoci.database.txt": {
       "role": "index",
@@ -3209,9 +3209,9 @@
     },
     "web/e2e/exercise-progress-link.spec.ts": {
       "role": "observe",
-      "sha256": "314fa708ceb962c0fdf4c927c70864c9ba4a2311da9a0c6e4f58dada1eea336e",
-      "size": 7305,
-      "normalized_sha256": "314fa708ceb962c0fdf4c927c70864c9ba4a2311da9a0c6e4f58dada1eea336e"
+      "sha256": "e905b14e2f60cb15b0de9595d9e375c03e188c340302f31c4309a19f10c11768",
+      "size": 9966,
+      "normalized_sha256": "e905b14e2f60cb15b0de9595d9e375c03e188c340302f31c4309a19f10c11768"
     },
     "web/e2e/plan-edit.spec.ts": {
       "role": "observe",
@@ -3569,9 +3569,9 @@
     },
     "web/src/features/progress/ExerciseProgressPanel.tsx": {
       "role": "index",
-      "sha256": "5a498ba2b19bec571c949d8692f055d88d39d3ee2c95c144dbbab2350bb64d40",
-      "size": 4292,
-      "normalized_sha256": "5a498ba2b19bec571c949d8692f055d88d39d3ee2c95c144dbbab2350bb64d40"
+      "sha256": "16f4bea2d0c12e8a73132dc2d355d9411bdeeeb32718697a4dbeaf1d659c627c",
+      "size": 3157,
+      "normalized_sha256": "16f4bea2d0c12e8a73132dc2d355d9411bdeeeb32718697a4dbeaf1d659c627c"
     },
     "web/src/features/progress/ExerciseProgressPicker.tsx": {
       "role": "index",
@@ -3579,11 +3579,17 @@
       "size": 3041,
       "normalized_sha256": "a91b02175c49e506c27ce8370a924b26f5132dd896495d983cce2979c9e42f46"
     },
+    "web/src/features/progress/ExerciseStrengthTrend.tsx": {
+      "role": "index",
+      "sha256": "b9a8530c7f2d0cf8ec88c2bbef857f35dc6f2bb5c41da5cbb2c9a1207d1e33a3",
+      "size": 3937,
+      "normalized_sha256": "b9a8530c7f2d0cf8ec88c2bbef857f35dc6f2bb5c41da5cbb2c9a1207d1e33a3"
+    },
     "web/src/features/progress/exercise-progress.css": {
       "role": "index",
-      "sha256": "6a09117a107c5a50654b1aa97ce9a1c16df3061ba4c8b268c45b1b3e1bdeda91",
-      "size": 872,
-      "normalized_sha256": "6a09117a107c5a50654b1aa97ce9a1c16df3061ba4c8b268c45b1b3e1bdeda91"
+      "sha256": "376d49367fda49758ca6968e9c8b853965de60ee1422a46e0a19e5b8b5dcc1b9",
+      "size": 1142,
+      "normalized_sha256": "376d49367fda49758ca6968e9c8b853965de60ee1422a46e0a19e5b8b5dcc1b9"
     },
     "web/src/features/progress/exerciseProgressLocation.ts": {
       "role": "index",
