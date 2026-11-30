@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-11-19T00:38:46Z",
-  "updated_at": "2026-11-30T07:35:51Z",
+  "updated_at": "2026-11-30T08:35:12Z",
   "files": {
     ".dockerignore": {
       "role": "index",
@@ -95,9 +95,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "200bb678b2352b74d460e65d355af2c6671a14029052d9e7b0b4a39ffb7ef300",
-      "size": 155464,
-      "normalized_sha256": "200bb678b2352b74d460e65d355af2c6671a14029052d9e7b0b4a39ffb7ef300"
+      "sha256": "d5c51e34d852581266d2ff649244205e30f913dbdeebef35071df78ff24d6aec",
+      "size": 156672,
+      "normalized_sha256": "d5c51e34d852581266d2ff649244205e30f913dbdeebef35071df78ff24d6aec"
     },
     "aoci.database.txt": {
       "role": "index",
@@ -3215,9 +3215,9 @@
     },
     "web/e2e/quality-gates.spec.ts": {
       "role": "observe",
-      "sha256": "3e26198fe0f1c210cf5f2b7f8d18d50647470aecd4dda4d48ab6770f869cb01e",
-      "size": 24507,
-      "normalized_sha256": "70699d0affa5431a2d1d6137d2a6893989f8cbb24198a3c324d5e9ed233a99c3"
+      "sha256": "8cbb7fb999c734ec93596dc6ee1e793b93014f2696f0686b0b350a4827cf80b8",
+      "size": 26158,
+      "normalized_sha256": "5fb18c8a005d1826ab8eec53b2871a14eb4fd87763d4e8f641c0400aacbe936f"
     },
     "web/e2e/quick-set.spec.ts": {
       "role": "observe",
@@ -3230,6 +3230,12 @@
       "sha256": "f48174338550062c6800c01626bfcd180bdf7c02201bf86908458088350d8e29",
       "size": 4019,
       "normalized_sha256": "f48174338550062c6800c01626bfcd180bdf7c02201bf86908458088350d8e29"
+    },
+    "web/e2e/workout-summary-link.spec.ts": {
+      "role": "observe",
+      "sha256": "b31006200b4088fb5aab9812a4e6f2bf2555fea5b27d7d1c228dfc20aa4eb3da",
+      "size": 3143,
+      "normalized_sha256": "b31006200b4088fb5aab9812a4e6f2bf2555fea5b27d7d1c228dfc20aa4eb3da"
     },
     "web/eslint.config.js": {
       "role": "index",
@@ -3287,9 +3293,9 @@
     },
     "web/src/App.tsx": {
       "role": "index",
-      "sha256": "774c9b58b7278722e0affde7451ec297503b794005c96c5c3c2fc125707e88ec",
-      "size": 1943,
-      "normalized_sha256": "774c9b58b7278722e0affde7451ec297503b794005c96c5c3c2fc125707e88ec"
+      "sha256": "46145d3589b27ff73950da56c2a86e2e82753ccdf6814f746afe25cea67ab613",
+      "size": 2238,
+      "normalized_sha256": "46145d3589b27ff73950da56c2a86e2e82753ccdf6814f746afe25cea67ab613"
     },
     "web/src/api/client.test.ts": {
       "role": "observe",
@@ -3329,9 +3335,9 @@
     },
     "web/src/components/AppShell.tsx": {
       "role": "index",
-      "sha256": "f4aa0dfd548556b8de432758c319870b39695f7db3c435b133738e95478c57c2",
-      "size": 2007,
-      "normalized_sha256": "f4aa0dfd548556b8de432758c319870b39695f7db3c435b133738e95478c57c2"
+      "sha256": "0f20b68e1de0f175a9577cacef4d3ce2968e3a32637b9d4b12d4c8fd5bb37df5",
+      "size": 2400,
+      "normalized_sha256": "0f20b68e1de0f175a9577cacef4d3ce2968e3a32637b9d4b12d4c8fd5bb37df5"
     },
     "web/src/components/Brand.tsx": {
       "role": "index",
@@ -3389,9 +3395,9 @@
     },
     "web/src/features/agent/WorkoutReviewLink.tsx": {
       "role": "index",
-      "sha256": "65d7efd70fe51bf82756babe33f1e543505c078b14d3cb1a76544fa570bd6f12",
-      "size": 452,
-      "normalized_sha256": "65d7efd70fe51bf82756babe33f1e543505c078b14d3cb1a76544fa570bd6f12"
+      "sha256": "ae39b4b295090ef04df275d79afcc15a1ea42e6070af56967116816ee9d147de",
+      "size": 245,
+      "normalized_sha256": "ae39b4b295090ef04df275d79afcc15a1ea42e6070af56967116816ee9d147de"
     },
     "web/src/features/agent/pending-plan-card.css": {
       "role": "index",
@@ -3419,15 +3425,15 @@
     },
     "web/src/features/agent/workout-review.css": {
       "role": "index",
-      "sha256": "789b03b5b65d94a686e099fe584df048f51324371a863452910ce7d22dc5d556",
-      "size": 383,
-      "normalized_sha256": "789b03b5b65d94a686e099fe584df048f51324371a863452910ce7d22dc5d556"
+      "sha256": "cc8bd83a3ac31b825a7cd6f7fdcf02628fe0894170a920347f1dfbde429e464f",
+      "size": 627,
+      "normalized_sha256": "cc8bd83a3ac31b825a7cd6f7fdcf02628fe0894170a920347f1dfbde429e464f"
     },
     "web/src/features/agent/workoutReview.ts": {
       "role": "index",
-      "sha256": "abac867fc85922b3285abcedfaba1e6196de25f39392d1479f7de581878f4265",
-      "size": 1639,
-      "normalized_sha256": "abac867fc85922b3285abcedfaba1e6196de25f39392d1479f7de581878f4265"
+      "sha256": "39284877e2708c3cdc5b6187bfac0186b60350f915c16584c1cd134b47838787",
+      "size": 855,
+      "normalized_sha256": "39284877e2708c3cdc5b6187bfac0186b60350f915c16584c1cd134b47838787"
     },
     "web/src/features/exercise/ExerciseMediaPanel.tsx": {
       "role": "index",
@@ -3557,9 +3563,9 @@
     },
     "web/src/features/workout/WorkoutCompletionPanel.tsx": {
       "role": "index",
-      "sha256": "a99e8bc47956f0bcb79e3e31c140397d49fa667a5ce600d18464d60dbf44af57",
-      "size": 5108,
-      "normalized_sha256": "a99e8bc47956f0bcb79e3e31c140397d49fa667a5ce600d18464d60dbf44af57"
+      "sha256": "ceb9ea231a231dd41df009aafe151b89aa30bf717bbe7615cebb824dbfc7c143",
+      "size": 5197,
+      "normalized_sha256": "ceb9ea231a231dd41df009aafe151b89aa30bf717bbe7615cebb824dbfc7c143"
     },
     "web/src/features/workout/WorkoutExerciseGuide.tsx": {
       "role": "index",
@@ -3687,6 +3693,12 @@
       "size": 637,
       "normalized_sha256": "ad47398afc6ea11689f2929123e00ad02354e28050fe263542df1a087f264fb9"
     },
+    "web/src/features/workout/workoutLocation.ts": {
+      "role": "index",
+      "sha256": "7d2eee007a82ae704708bc87b975245f14d253e21a4fed8df1ad8311bdeb1d2f",
+      "size": 722,
+      "normalized_sha256": "7d2eee007a82ae704708bc87b975245f14d253e21a4fed8df1ad8311bdeb1d2f"
+    },
     "web/src/features/workout/workoutProgress.ts": {
       "role": "index",
       "sha256": "1d52556818fa173c4c3ffae5f66227789a62cc3fc6b5a982c96e1726396ae3dd",
@@ -3695,9 +3707,9 @@
     },
     "web/src/features/workout/workoutQueries.ts": {
       "role": "index",
-      "sha256": "bcb51afbebee1d1ace53feb4cc30b2190a907a144c204afcfdd9f6a5c1ac372e",
-      "size": 3142,
-      "normalized_sha256": "bcb51afbebee1d1ace53feb4cc30b2190a907a144c204afcfdd9f6a5c1ac372e"
+      "sha256": "dca964d43cb1cfb84ef89415b78926a17ce8fbde1ee1b8d92ecc166af110117f",
+      "size": 3677,
+      "normalized_sha256": "dca964d43cb1cfb84ef89415b78926a17ce8fbde1ee1b8d92ecc166af110117f"
     },
     "web/src/features/workout/workoutRecovery.test.ts": {
       "role": "observe",
@@ -3725,9 +3737,9 @@
     },
     "web/src/pages/AuthPage.tsx": {
       "role": "index",
-      "sha256": "54efd91b707435582500052505a45958c894154fae3df4f87eb2d8e9687d8390",
-      "size": 4408,
-      "normalized_sha256": "54efd91b707435582500052505a45958c894154fae3df4f87eb2d8e9687d8390"
+      "sha256": "65d6bf8d3903e776bded23c525be269d0a54869008fb5ecadf1d60cc956ebe4e",
+      "size": 4514,
+      "normalized_sha256": "65d6bf8d3903e776bded23c525be269d0a54869008fb5ecadf1d60cc956ebe4e"
     },
     "web/src/pages/CoachPage.test.tsx": {
       "role": "observe",
@@ -3737,9 +3749,9 @@
     },
     "web/src/pages/CoachPage.tsx": {
       "role": "index",
-      "sha256": "b2fa1a2d3404c534ba7cec37f29fff8a847b62c55f4ded48c1c773c9617448e6",
-      "size": 15192,
-      "normalized_sha256": "b2fa1a2d3404c534ba7cec37f29fff8a847b62c55f4ded48c1c773c9617448e6"
+      "sha256": "9b64286b2c7bc7a54186f3ad04996075f0852da70d52ef989ba8c79a5005d563",
+      "size": 16007,
+      "normalized_sha256": "9b64286b2c7bc7a54186f3ad04996075f0852da70d52ef989ba8c79a5005d563"
     },
     "web/src/pages/DashboardPage.test.tsx": {
       "role": "observe",
@@ -3794,6 +3806,12 @@
       "sha256": "219863701c45e753585b4ea2b6db9daba1e44a76b9376df095273d72c88f67c2",
       "size": 4125,
       "normalized_sha256": "219863701c45e753585b4ea2b6db9daba1e44a76b9376df095273d72c88f67c2"
+    },
+    "web/src/pages/WorkoutSummaryPage.tsx": {
+      "role": "index",
+      "sha256": "7c7f875002bcc08299b3dc008b8c604d96f6733f8ebad631f515008df64d717b",
+      "size": 1816,
+      "normalized_sha256": "7c7f875002bcc08299b3dc008b8c604d96f6733f8ebad631f515008df64d717b"
     },
     "web/src/pages/WorkoutsPage.test.tsx": {
       "role": "observe",

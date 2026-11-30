@@ -11,7 +11,12 @@
   font-size: 13px;
 }
 
-.coach-workout-review button {
+.coach-workout-review .action-row {
+  flex-wrap: wrap;
+}
+
+.coach-workout-review button,
+.coach-workout-review a {
   min-height: 44px;
 }
 
@@ -20,4 +25,12 @@
   color: #334217;
   font-size: 12px;
   overflow-wrap: anywhere;
+}
+
+.chat-message.user .coach-review-summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  text-decoration: underline;
 }

@@ -10,9 +10,14 @@ import { isCompletedWorkingSet, workoutProgress } from "./workoutProgress";
 import { previousSetsQuery } from "./workoutQueries";
 import "./workout-completion.css";
 
-export function WorkoutCompletionPanel({ workout, onChooseDay }: { workout: Workout; onChooseDay?: () => void }) {
+export function WorkoutCompletionPanel({ workout, onChooseDay, standalone = false }: {
+  workout: Workout;
+  onChooseDay?: () => void;
+  standalone?: boolean;
+}) {
   const title = useRef<HTMLHeadingElement>(null);
-  const Heading = onChooseDay ? "h2" : "h3";
+  const Heading = onChooseDay || standalone ? "h2" : "h3";
+  const DetailHeading = onChooseDay || standalone ? "h3" : "h4";
   const { items, plannedSets, completedPlannedSets } = workoutProgress(workout.exercises);
   const completedSets = items.reduce((total, item) => total + item.completed, 0);
   const comparisons = workout.exercises.flatMap((exercise) => {
@@ -38,7 +43,7 @@ export function WorkoutCompletionPanel({ workout, onChooseDay }: { workout: Work
       </dl>
       {comparisons.length > 0 && (
         <section aria-label="同动作对比">
-          {onChooseDay ? <h3>最重正式组对比</h3> : <h4>最重正式组对比</h4>}
+          <DetailHeading>最重正式组对比</DetailHeading>
           <ul className="workout-completion-exercises">
             {comparisons.map(({ exercise, current }) => (
               <ExerciseComparison key={exercise.id} workoutId={workout.id} exercise={exercise} current={current} />
@@ -46,7 +51,7 @@ export function WorkoutCompletionPanel({ workout, onChooseDay }: { workout: Work
           </ul>
         </section>
       )}
-      <WorkoutFeedbackPanel workoutId={workout.id} heading={onChooseDay ? "h3" : "h4"} />
+      <WorkoutFeedbackPanel workoutId={workout.id} heading={DetailHeading} />
       <div className="action-row workout-completion-actions">
         {onChooseDay && <>
           <button className="primary-button compact" onClick={() => navigate("/")}>回首页查看下一练</button>

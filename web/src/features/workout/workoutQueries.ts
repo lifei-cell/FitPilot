@@ -32,6 +32,18 @@ export function workoutHistoryQuery(page: number, { status, startDate, endDate }
   });
 }
 
+export function workoutDetailQuery(owner: string | null, workoutId: number | null | undefined) {
+  return queryOptions({
+    queryKey: ["workout-history", "linked-detail", owner, workoutId],
+    queryFn: owner !== null && typeof workoutId === "number" ? async ({ signal }) => {
+      const workout = await api<Workout>(`/workouts/${workoutId}`, { signal });
+      if (accessTokenSubject() !== owner || workout.id !== workoutId) throw new Error("训练无法核对");
+      return workout;
+    } : skipToken,
+    retry: false,
+  });
+}
+
 export function workoutPlanProgressQuery(planId: number | undefined) {
   return queryOptions({
     queryKey: ["workout-history", "plan-progress", planId],

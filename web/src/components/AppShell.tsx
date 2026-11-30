@@ -1,4 +1,4 @@
-import type { PropsWithChildren } from "react";
+import type { ComponentPropsWithoutRef, PropsWithChildren } from "react";
 import {
   BarChart3,
   Bell,
@@ -27,6 +27,14 @@ const nav = [
 export function navigate(path: string) {
   history.pushState({}, "", path);
   window.dispatchEvent(new PopStateEvent("popstate"));
+}
+
+export function AppLink({ href, ...props }: Omit<ComponentPropsWithoutRef<"a">, "href" | "onClick" | "target" | "download"> & { href: string }) {
+  return <a {...props} href={href} onClick={(event) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    navigate(href);
+  }} />;
 }
 
 export function AppShell({ children }: PropsWithChildren) {

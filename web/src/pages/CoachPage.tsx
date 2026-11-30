@@ -16,12 +16,13 @@ import type {
   RagCitation,
 } from "../api/types";
 import { PageHeader, Panel } from "../components/PageParts";
-import { navigate } from "../components/AppShell";
+import { AppLink, navigate } from "../components/AppShell";
 import { ConversationSidebar } from "../features/agent/ConversationSidebar";
 import { PendingPlanCard } from "../features/agent/PendingPlanCard";
 import { AdjustmentInsightCard } from "../features/agent/AdjustmentInsightCard";
 import { CitationFeedback } from "../features/agent/CitationFeedback";
 import { useWorkoutReview, workoutReviewQuestion } from "../features/agent/workoutReview";
+import { workoutSummaryHref } from "../features/workout/workoutLocation";
 import "../features/agent/workout-review.css";
 
 type Reply = {
@@ -34,7 +35,7 @@ type Reply = {
   citations?: RagCitation[];
 };
 type Chat = { id?: number; role: "user" | "assistant" | "system"; text: string; tools?: string[]; error?: boolean;
-  retrievalId?: string; citations?: RagCitation[]; reviewWorkoutName?: string };
+  retrievalId?: string; citations?: RagCitation[]; reviewWorkoutName?: string; reviewWorkoutId?: number };
 
 const welcome: Chat = {
   role: "assistant",
@@ -225,8 +226,9 @@ export function CoachPage() {
 
   function sendMessage(message: string) {
     if (!message || !canSend) return false;
-    setChats((current) => [...current, { role: "user", text: message, reviewWorkoutName: review.workout?.name }]);
-    send.mutate({ message, reviewWorkoutId: review.workout?.id });
+    const reviewWorkoutId = review.workout?.id;
+    setChats((current) => [...current, { role: "user", text: message, reviewWorkoutName: review.workout?.name, reviewWorkoutId }]);
+    send.mutate({ message, reviewWorkoutId });
     return true;
   }
 
@@ -268,6 +270,8 @@ export function CoachPage() {
                 <div>
                   {chat.reviewWorkoutName && <small className="coach-review-label">训练复盘 · {chat.reviewWorkoutName}</small>}
                   <p>{chat.text}</p>{chat.tools?.length ? <small>已使用：{chat.tools.map((tool) => tool === "get_workout_review" ? "本次训练记录" : tool).join(" · ")}</small> : null}
+                  {chat.reviewWorkoutId && <AppLink className="coach-review-summary" href={workoutSummaryHref(chat.reviewWorkoutId)}
+                    aria-label={chat.reviewWorkoutName ? `查看 ${chat.reviewWorkoutName} 的练后小结` : "查看练后小结"}>查看练后小结</AppLink>}
                   {chat.retrievalId ? <CitationFeedback retrievalId={chat.retrievalId}
                     citations={chat.citations ?? []}
                     busy={submitRagFeedback.isPending && submitRagFeedback.variables?.retrievalId === chat.retrievalId}
@@ -290,6 +294,7 @@ export function CoachPage() {
               <div className="action-row">
                 {review.workout && <button type="button" className="secondary-button" disabled={!canSend}
                   onClick={() => sendMessage(workoutReviewQuestion)}>发送复盘问题</button>}
+                {review.workout && <AppLink className="secondary-button" href={workoutSummaryHref(review.workout.id)}>查看练后小结</AppLink>}
                 {review.retry && <button type="button" className="secondary-button" onClick={review.retry}>重试读取</button>}
                 <button type="button" className="text-button" onClick={() => navigate("/coach")}>移除训练</button>
               </div>
@@ -308,7 +313,10 @@ export function CoachPage() {
 }
 
 function toChat(message: ConversationMessage): Chat {
+  const reviewWorkoutId = message.metadata.reviewWorkoutId;
   return { id: message.id, role: message.role, text: message.content, error: message.status === "ERROR",
+    reviewWorkoutId: typeof reviewWorkoutId === "number" && Number.isSafeInteger(reviewWorkoutId) && reviewWorkoutId > 0
+      ? reviewWorkoutId : undefined,
     reviewWorkoutName: typeof message.metadata.reviewWorkoutName === "string" ? message.metadata.reviewWorkoutName : undefined,
     retrievalId: typeof message.metadata.retrievalId === "string" ? message.metadata.retrievalId : undefined,
     citations: Array.isArray(message.metadata.citations) ? message.metadata.citations as RagCitation[] : undefined };

@@ -842,7 +842,7 @@ vitest.config.ts[FQ4T]: F:定义 jsdom 单测、MSW 初始化及前端覆盖率�
 hosting.json[FV3T]: F:声明 Web 托管项目当前没有 D1 或 R2 绑定 | R:- | A:d1,r2 | S:-
 
 ===/<repository>/web/src/===
-App.tsx[EU5T]: F:依认证状态显示登录页或应用壳，按路径懒加载主要业务页面 | R:code:web/src/auth/AuthContext.tsx,code:web/src/components/AppShell.tsx | A:App | S:-
+App.tsx[EU5T]: F:依认证状态显示登录页或应用壳，按路径懒加载主要业务页面及独立训练小结 | R:code:web/src/auth/AuthContext.tsx,code:web/src/components/AppShell.tsx,code:web/src/pages/WorkoutSummaryPage.tsx | A:App | S:未登录访问独立小结时保留原地址，登录后仍按场次参数打开
 main.tsx[EU5T]: F:挂载 React、查询客户端及认证上下文，并在生产注册离线壳 Worker | R:code:web/vite.config.ts,code:web/src/App.tsx | A:- | S:-
 styles.css[FU4L]: F:定义全局主题、导航、概览以及训练动作等页面区域的响应式样式 | R:code:web/src/main.tsx,code:web/src/pages/DashboardPage.tsx,code:web/src/pages/WorkoutsPage.tsx | A:.dashboard-workout-actions,.exercise-live | S:概览操作区位于装饰数字上方。窄屏隐藏训练动作的装饰序号以腾出记组宽度
 vite-env.d.ts[FV2T]: F:向 TypeScript 提供 Vite 客户端及 import.meta.env 声明 | R:- | A:- | S:-
@@ -855,7 +855,7 @@ types.ts[CN5M]: F:定义 Web 的分页、计划、会话、训练与组回执、
 AuthContext.tsx[AI6S]: F:提供登录、注册、注销和认证过期的前端上下文 | R:code:web/src/api/client.ts | A:AuthProvider,useAuth | S:过期时按前一用户清 Agent 存储并清查询缓存
 
 ===/<repository>/web/src/components/===
-AppShell.tsx[EU5T]: F:渲染主导航、应用壳与退出入口，并触发前端路径切换 | R:code:web/src/auth/AuthContext.tsx | A:AppShell,navigate | S:-
+AppShell.tsx[EU5T]: F:渲染主导航、应用壳与退出入口，并提供站内路径切换链接 | R:code:web/src/auth/AuthContext.tsx,code:web/src/App.tsx | A:AppShell,navigate,AppLink | S:站内切换主动派发历史事件，同路径的查询参数变化也可被订阅。带修饰键的链接点击保留浏览器行为
 Brand.tsx[EU3T]: F:呈现首页品牌链接和可选紧凑图标 | R:- | A:Brand | S:-
 PageParts.tsx[EU3T]: F:复用页面标题、卡片、分区、空态和状态样式组件 | R:- | A:PageHeader,Panel,SectionTitle,Empty,Status | S:-
 
@@ -865,9 +865,9 @@ CitationFeedback.tsx[EU4T]: F:呈现检索答案与引用反馈操作及已提�
 ConversationSidebar.tsx[EU4T]: F:展示 Agent 会话列表与创建、选择、重命名、归档和删除操作 | R:- | A:ConversationSidebar | S:-
 PendingPlanCard.tsx[EU6S]: F:预览待确认训练计划及动作名称、警告和确认倒计时 | R:code:web/src/api/client.ts | A:PendingPlanCard | S:过期时停止计时并通知上层，确认交给父级
 pending-plan-card.css[FU3S]: F:定义草案确认卡的布局、警告与过期样式，适配窄屏 | R:code:web/src/features/agent/PendingPlanCard.tsx | A:- | S:-
-workout-review.css[FU3T]: F:定义教练复盘附件与消息标签样式，为触控操作保留高度 | R:code:web/src/pages/CoachPage.tsx | A:.coach-workout-review,.coach-review-label | S:-
-workoutReview.ts[AU5T]: F:从教练页面地址读取训练关联并查询完成训练预览，提供复盘问题模板 | R:code:web/src/api/client.ts,code:web/src/pages/CoachPage.tsx | A:useWorkoutReview,workoutReviewQuestion | S:同路径地址变化也更新关联。查询按账户和训练ID隔离，仅匹配所属已完成训练可作为发送上下文
-WorkoutReviewLink.tsx[EU4T]: F:为练后小结和训练历史生成指定场次的教练复盘链接 | R:code:web/src/components/AppShell.tsx,code:web/src/features/agent/workoutReview.ts | A:WorkoutReviewLink | S:普通点击走站内导航，修饰键保留原生链接行为
+workout-review.css[FU3T]: F:布局教练复盘附件、历史标签及返回小结链接 | R:code:web/src/pages/CoachPage.tsx | A:.coach-workout-review,.coach-review-label,.coach-review-summary | S:复盘操作区允许换行，触控链接和按钮至少高44像素
+workoutReview.ts[AU5T]: F:为教练页提供指定训练的复盘关联和问题模板 | R:code:web/src/features/workout/workoutLocation.ts,code:web/src/features/workout/workoutQueries.ts,code:web/src/pages/CoachPage.tsx | A:useWorkoutReview,workoutReviewQuestion | S:参数缺失视为普通咨询，无效参数仍算附带关联，仅成功读取的已完成训练可用于复盘
+WorkoutReviewLink.tsx[EU4T]: F:为练后小结和训练历史生成指定场次的教练复盘入口 | R:code:web/src/components/AppShell.tsx,code:web/src/features/agent/workoutReview.ts | A:WorkoutReviewLink | S:-
 
 ===/<repository>/web/src/features/agent/storage/===
 pendingActionStorage.ts[PU4T]: F:按用户在会话存储中缓存和清理待确认动作 | R:- | A:loadPendingAction,storePendingAction,clearPendingAction | S:-
@@ -905,18 +905,19 @@ workout-rest-timer.css[FU3T]: F:定义组间计时的状态、数字排版和窄
 WorkoutProgressSummary.tsx[EU5T]: F:显示计划组数进度，并将焦点和视口定位到首个待练动作 | R:code:web/src/features/workout/workout-progress.css,code:web/src/features/workout/workoutProgress.ts | A:WorkoutProgressSummary,workoutExerciseHeadingId | S:没有正数计划组数时不展示总进度
 workout-progress.css[FU3T]: F:定义计划进度条及动作组数布局，为定位后的标题预留滚动偏移 | R:code:web/src/features/workout/WorkoutProgressSummary.tsx | A:- | S:-
 workoutProgress.ts[DB5T]: F:确定完成的正式组并计算每个动作、整场计划及下一待练动作的进度 | R:code:web/src/features/workout/workoutRecoveryStore.ts | A:isCompletedWorkingSet,workoutProgress | S:完成组须有完成时间且次数为正，热身组排除。总完成度按各动作目标封顶，无目标动作只计自身组数
-WorkoutCompletionPanel.tsx[EU6S]: F:从训练快照展示用时、正式组进度、最重组对比和个人纪录，提供反馈及复盘入口 | R:code:web/src/features/workout/workoutQueries.ts,code:web/src/features/workout/workoutProgress.ts,code:web/src/features/workout/WorkoutFeedbackPanel.tsx,code:web/src/features/agent/WorkoutReviewLink.tsx | A:WorkoutCompletionPanel | S:即时完成和历史小结共用反馈与复盘。仅有训练日回调时显示下一练。重量相同取次数更多的组，纪录待处理时有限轮询
+WorkoutCompletionPanel.tsx[EU6S]: F:在即时完成、历史展开和独立页面展示用时、组进度、最重组对比、个人纪录、反馈及复盘入口 | R:code:web/src/features/workout/workoutQueries.ts,code:web/src/features/workout/workoutProgress.ts,code:web/src/features/workout/WorkoutFeedbackPanel.tsx,code:web/src/features/agent/WorkoutReviewLink.tsx | A:WorkoutCompletionPanel | S:下一练入口只在有训练日回调时出现。重量相同取次数较多的组，个人纪录待处理时有限轮询
 workout-completion.css[FU4S]: F:为即时及历史小结的指标、动作对比和反馈提供窄屏布局 | R:code:web/src/features/workout/WorkoutCompletionPanel.tsx,code:web/src/features/workout/WorkoutFeedbackPanel.tsx | A:.workout-completion,.workout-completion-feedback | S:反馈按钮至少 44 像素高，备注保留换行
-workoutQueries.ts[IB5T]: F:封装开练、历史筛选分页、计划进度、上次正式组及冲突详情，并按计划顺序计算下一练 | R:code:src/main/java/com/fitpilot/workout/controller/WorkoutController.java | A:startFirstWorkout,workoutHistoryQuery,workoutPlanProgressQuery,nextPlanDay,previousSetsQuery,workoutConflictQuery | S:历史按账户和完整参数缓存，日期上界包含当天最后一微秒。首练复用幂等键，计划进度未找到或到末尾时回第一练。冲突回读核对账户与场次
+workoutQueries.ts[IB5T]: F:封装开练、历史与场次详情、计划进度、上次正式组及冲突读取，并计算下一练 | R:code:src/main/java/com/fitpilot/workout/controller/WorkoutController.java,code:web/src/api/client.ts | A:startFirstWorkout,workoutHistoryQuery,workoutDetailQuery,workoutPlanProgressQuery,nextPlanDay,workoutConflictQuery | S:历史日期上界含最后一微秒。复盘和独立小结共享按账户与场次隔离的详情缓存，回包核对二者。首练支持幂等重试，下一练到末尾回首日
 quick-set-form.css[FU4T]: F:布局快速记组区的重量步进、次数和 RPE、提交入口、状态与计时控件 | R:code:web/src/features/workout/QuickSetForm.tsx | A:.quick-set,.quick-set-form | S:记组输入、提交和计时操作保留至少 44 像素触控高度
 WorkoutSyncConflictCard.tsx[EU6T]: F:按训练显示服务器状态、结束时间和本机待确认组，提供单场重试与导出 | R:code:web/src/features/workout/workoutQueries.ts,code:web/src/features/workout/workoutRecoveryStore.ts | A:WorkoutSyncConflictCard | S:服务端组按同动作的操作UUID核对。详情不可用时仍显示本机组；时间只取服务端返回值
 workout-sync-conflict.css[FU3T]: F:定义同步冲突卡、组清单与窄屏自动换行的触控操作区样式 | R:code:web/src/features/workout/WorkoutSyncConflictCard.tsx | A:.workout-sync-conflict | S:-
 WorkoutFeedbackPanel.tsx[EU5T]: F:在练后小结展示当前场次反馈，允许补填和修改 | R:code:web/src/features/workout/WorkoutFeedbackForm.tsx,code:src/main/java/com/fitpilot/workout/controller/WorkoutController.java | A:WorkoutFeedbackPanel | S:缓存按账户和场次隔离。仅训练 404 业务码映射空态，保存失败保留输入，成功后用服务端回执更新缓存
 WorkoutHistoryFilters.tsx[EU4T]: F:采集训练历史的状态和日期范围，提供应用与清除操作 | R:code:web/src/features/workout/workoutQueries.ts | A:WorkoutHistoryFilters | S:开始日期晚于结束日期时保留现有结果。清除同时重置输入和已生效条件
+workoutLocation.ts[CU4T]: F:生成场次小结链接，并订阅浏览器地址中的训练关联 | R:code:web/src/components/AppShell.tsx | A:workoutSummaryPath,workoutSummaryHref,useWorkoutIdFromLocation | S:训练ID只收正安全整数，缺失和无效分别返回
 
 ===/<repository>/web/src/pages/===
-AuthPage.tsx[EU4S]: F:展示注册和登录表单，提交认证并反馈忙碌和错误状态 | R:code:web/src/auth/AuthContext.tsx | A:AuthPage | S:-
-CoachPage.tsx[EU7M]: F:管理教练会话与历史、消息、单场复盘关联、草案确认、计划调整和引用反馈 | R:code:web/src/features/agent/workoutReview.ts,code:web/src/features/agent/PendingPlanCard.tsx,code:web/src/features/agent/storage/sessionStorage.ts | A:CoachPage | S:预览复盘不自动发送，关联不可用时阻止发送，移除后恢复普通咨询。历史复盘标签取消息元数据；恢复待执行动作重新申请确认令牌
+AuthPage.tsx[EU4S]: F:展示注册和登录表单，提交认证并反馈忙碌和错误状态 | R:code:web/src/auth/AuthContext.tsx,code:web/src/App.tsx | A:AuthPage,keepRequestedPage | S:认证成功默认切回首页，调用方可保留直达地址
+CoachPage.tsx[EU7M]: F:管理教练会话、消息、单场复盘、原场次小结链接、草案确认、计划调整和引用反馈 | R:code:web/src/features/agent/workoutReview.ts,code:web/src/features/workout/workoutLocation.ts,code:web/src/features/agent/PendingPlanCard.tsx,code:web/src/features/agent/storage/sessionStorage.ts | A:CoachPage | S:关联不可用时阻止发送，移除后可普通咨询。历史小结按消息中保存的安全整数场次ID生成。恢复待执行动作重新申请确认令牌
 DashboardPage.tsx[EU5M]: F:根据活动训练和计划显示首次开练、继续训练或下一练入口，同时提供手动选择和周训练概览 | R:code:web/src/features/plan/FirstWorkoutPanel.tsx,code:web/src/features/plan/activePlanQuery.ts,code:web/src/features/workout/workoutQueries.ts | A:DashboardPage | S:须确认无活动计划且无活动训练才显示首练，训练不存在只接受 404 与业务码 40001。有效用户开练成功后填充活动训练缓存，下一练按计划内顺序
 ExercisesPage.tsx[EU4S]: F:搜索动作目录并显示选定动作的文字要点与配套媒体 | R:code:web/src/features/exercise/ExerciseMediaPanel.tsx | A:ExercisesPage | S:窄屏选择动作后聚焦并滚动到详情，切换动作以记录 ID 重置媒体组件
 NotificationsPage.tsx[EU4T]: F:展示通知列表及未读状态，支持逐项和批量已读 | R:- | A:NotificationsPage | S:-
@@ -924,6 +925,7 @@ PlansPage.tsx[EU5S]: F:展示用户计划，编排预设套用、手动新建、
 ProfilePage.tsx[EU5M]: F:加载并保存用户资料和训练偏好，记录体测及显示最近数据 | R:- | A:ProfilePage | S:-
 ProgressPage.tsx[EU4S]: F:用图表呈现体重和动作负重、估算最大重量的进步趋势 | R:- | A:ProgressPage | S:-
 WorkoutsPage.tsx[EU7M]: F:编排开练、动作记组和教学、组编辑、单场冲突处理、反馈、练后小结及历史 | R:code:web/src/features/workout/useWorkoutRecovery.ts,code:web/src/features/workout/QuickSetForm.tsx,code:web/src/features/workout/WorkoutSyncConflictCard.tsx,code:web/src/features/workout/WorkoutCompletionPanel.tsx | A:WorkoutsPage | S:记组本机保存后开始计时，补传不重开。进度含待同步组。反馈绑定训练ID，小结用完成响应。写入使历史和计划进度失效；旧训练冲突独立显示
+WorkoutSummaryPage.tsx[EU5T]: F:按链接直接打开指定完成训练的小结，提供读取失败提示、重试和返回训练页入口 | R:code:web/src/features/workout/workoutLocation.ts,code:web/src/features/workout/workoutQueries.ts,code:web/src/features/workout/WorkoutCompletionPanel.tsx | A:WorkoutSummaryPage | S:仅凭所属场次详情确认已完成后渲染小结，不查询历史分页。无权和不存在共用不可查看提示
 
 ===/<repository>/web/src/test/===
 render.tsx[TQ3T]: F:以统一查询配置和 Provider 挂载测试组件并返回客户端 | R:- | A:renderWithQueryClient,createTestQueryClient | S:-

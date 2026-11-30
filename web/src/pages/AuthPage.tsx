@@ -3,7 +3,7 @@ import { ArrowRight, CheckCircle2, Dumbbell } from "lucide-react";
 import { Brand } from "../components/Brand";
 import { useAuth } from "../auth/AuthContext";
 
-export function AuthPage() {
+export function AuthPage({ keepRequestedPage = false }: { keepRequestedPage?: boolean }) {
   const auth = useAuth();
   const [mode, setMode] = useState<"login" | "register">("login");
   const [busy, setBusy] = useState(false);
@@ -19,8 +19,10 @@ export function AuthPage() {
       if (mode === "register")
         await auth.register(username, String(data.get("email")), password);
       else await auth.login(username, password);
-      history.replaceState({}, "", "/");
-      window.dispatchEvent(new PopStateEvent("popstate"));
+      if (!keepRequestedPage) {
+        history.replaceState({}, "", "/");
+        window.dispatchEvent(new PopStateEvent("popstate"));
+      }
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "登录失败");
     } finally {

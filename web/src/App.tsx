@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState, type ComponentType } from "react";
 import { useAuth } from "./auth/AuthContext";
 import { AppShell } from "./components/AppShell";
+import { workoutSummaryPath } from "./features/workout/workoutLocation";
 import { AuthPage } from "./pages/AuthPage";
 import { DashboardPage } from "./pages/DashboardPage";
 const PlansPage = lazy(() =>
@@ -8,6 +9,9 @@ const PlansPage = lazy(() =>
 );
 const WorkoutsPage = lazy(() =>
   import("./pages/WorkoutsPage").then((m) => ({ default: m.WorkoutsPage })),
+);
+const WorkoutSummaryPage = lazy(() =>
+  import("./pages/WorkoutSummaryPage").then((m) => ({ default: m.WorkoutSummaryPage })),
 );
 const ExercisesPage = lazy(() =>
   import("./pages/ExercisesPage").then((m) => ({ default: m.ExercisesPage })),
@@ -31,6 +35,7 @@ const routes: Record<string, ComponentType> = {
   "/": DashboardPage,
   "/plans": PlansPage,
   "/workouts": WorkoutsPage,
+  [workoutSummaryPath]: WorkoutSummaryPage,
   "/exercises": ExercisesPage,
   "/progress": ProgressPage,
   "/coach": CoachPage,
@@ -47,7 +52,7 @@ export function App() {
     return () => removeEventListener("popstate", update);
   }, []);
   if (!auth.authenticated || path === "/login" || path === "/register")
-    return <AuthPage />;
+    return <AuthPage keepRequestedPage={path === workoutSummaryPath} />;
   const Page = routes[path] ?? DashboardPage;
   return (
     <AppShell>

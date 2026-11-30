@@ -210,6 +210,11 @@ test("从手机练后小结发起指定训练复盘，并可移除关联", async
       return ok(message.reviewWorkoutId ? { answer: "本次杠铃卧推完成 1/3 组。", selectedTools: ["get_workout_review"] }
         : { answer: "通用咨询已发送。", selectedTools: [] });
     }
+    if (path === "/api/v1/agent/sessions/review-session/history") {
+      return ok({ items: [{ id: 1, role: "user", content: messages[0].message, status: "COMPLETED",
+        metadata: { reviewWorkoutId: 71, reviewWorkoutName: "周三上肢" } }] });
+    }
+    if (path === "/api/v1/agent/sessions/review-session/pending-actions") return ok([]);
     return route.fulfill({ status: 404, json: { code: 40001, message: "not found" } });
   });
 
@@ -235,6 +240,13 @@ test("从手机练后小结发起指定训练复盘，并可移除关联", async
   await expect(page.getByText("通用咨询已发送。")).toBeVisible();
   expect(messages[1]).toEqual({ message: "我应该间隔几天训练？" });
   expect(createdSessions).toBe(1);
+
+  await page.reload();
+  await page.getByRole("link", { name: "查看 周三上肢 的练后小结" }).click();
+  await expect(page).toHaveURL(/\/workouts\/summary\?workout=71$/);
+  await expect(page.getByRole("heading", { name: "练后小结" })).toBeVisible();
+  await expect(page.getByText("周三上肢")).toBeVisible();
+  expect(messages).toHaveLength(2);
 });
 
 test("从更早一页重新打开练后小结、补填反馈并复盘", async ({ page }) => {
@@ -346,7 +358,23 @@ test("从更早一页重新打开练后小结、补填反馈并复盘", async ({
   await summaryButton.click();
   await list.getByRole("link", { name: "让 AI 教练复盘" }).click();
   await expect(page).toHaveURL(/\/coach\?workout=31$/);
-  await expect(page.getByRole("region", { name: "复盘训练" })).toContainText("上月力量训练");
+  const attachment = page.getByRole("region", { name: "复盘训练" });
+  await expect(attachment).toContainText("上月力量训练");
+  const historyRequests = historyPages.length;
+  await attachment.getByRole("link", { name: "查看练后小结" }).click();
+  await expect(page).toHaveURL(/\/workouts\/summary\?workout=31$/);
+  const summaryHeading = page.getByRole("heading", { name: "练后小结", level: 2 });
+  await expect(summaryHeading).toBeFocused();
+  await expect(page.getByText("上月力量训练")).toBeVisible();
+  await page.reload();
+  await expect(summaryHeading).toBeVisible();
+  await expect(page.getByText("本次 62.5 kg × 8 次")).toBeVisible();
+  await expect(page.getByRole("region", { name: "训练后反馈" }).getByRole("button", { name: "编辑反馈" })).toBeVisible();
+  await page.goBack();
+  await expect(attachment).toContainText("上月力量训练");
+  await page.goForward();
+  await expect(summaryHeading).toBeFocused();
+  expect(historyPages).toHaveLength(historyRequests);
 });
 
 test("Agent 确认令牌过期后禁止重放", async ({ page }) => {
