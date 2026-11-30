@@ -63,3 +63,50 @@
   margin: 0 0 8px;
   font-size: 13px;
 }
+
+.exercise-personal-records {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.exercise-personal-records h3 {
+  margin: 0 0 12px;
+}
+
+.exercise-personal-records ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.exercise-personal-records li {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 4px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.exercise-personal-records h4,
+.exercise-personal-records time {
+  margin: 0;
+  font-size: 13px;
+}
+
+.exercise-personal-records a {
+  display: inline-flex;
+  align-items: center;
+  color: var(--lime);
+  text-decoration: underline;
+}
+
+.exercise-personal-records a,
+.exercise-personal-records button {
+  min-height: 44px;
+}

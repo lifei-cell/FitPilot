@@ -14,6 +14,7 @@ async function mockProgress(page: Page) {
   const requests: string[] = [];
   const catalogRequests: { keyword: string; page: string }[] = [];
   let retryNeeded = true;
+  let recordsUnavailable = false;
   await page.route("**/api/v1/**", async (route) => {
     const url = new URL(route.request().url());
     const path = url.pathname;
@@ -40,6 +41,17 @@ async function mockProgress(page: Page) {
       return ok(keyword ? { items: [], pages: 0 } : { items: [{ id: 2, name: "杠铃深蹲" }], pages: 4 });
     }
     if (path === "/api/v1/exercises/94") return ok({ id: 94, name: "相扑硬拉" });
+    if (path === "/api/v1/personal-records/exercises/2") return ok([]);
+    if (path === "/api/v1/personal-records/exercises/94") {
+      if (recordsUnavailable) return route.fulfill({ status: 503, json: { code: 503 } });
+      const record = { exerciseId: 94, achievedAt: "2026-08-10T08:12:00" };
+      return ok([
+        { ...record, id: 1, recordType: "ESTIMATED_1RM", weightKg: 83, reps: 8, estimated1rm: 105.13, workoutId: null },
+        { ...record, id: 2, recordType: "MAX_VOLUME", weightKg: 83, reps: 8 },
+        { ...record, id: 3, recordType: "MAX_WEIGHT", weightKg: 90, workoutId: 31 },
+        { ...record, id: 4, recordType: "FIVE_RM", weightKg: 82.5, reps: 5 },
+      ]);
+    }
     if (path.startsWith("/api/v1/analytics/exercises/")) {
       requests.push(path);
       if (path.endsWith("/94/progress")) {
@@ -48,9 +60,13 @@ async function mockProgress(page: Page) {
       if (path.endsWith("/2/progress")) return ok([]);
       return missing(20001);
     }
-    return missing(path.startsWith("/api/v1/exercises/") ? 20001 : 40001);
+    return missing(path.includes("/exercises/") ? 20001 : 40001);
   });
-  return { requests, catalogRequests, restoreProgress: () => { retryNeeded = false; } };
+  return {
+    requests, catalogRequests,
+    restoreProgress: () => { retryNeeded = false; },
+    setRecordsUnavailable: (value: boolean) => { recordsUnavailable = value; },
+  };
 }
 
 test("手机从练后小结打开不在首批目录的动作趋势，并可重试和切换", async ({ page }) => {
@@ -177,4 +193,38 @@ test("在力量趋势按中英文搜索和翻页，选中动作后才切换图�
   await expect(reading).toBeVisible();
   await search.clear();
   await expect(pagination).toContainText("第 1 页 / 共 4 页");
+});
+
+test("个人纪录可独立重试并从历史最佳打开来源训练小结", async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 851 });
+  await page.addInitScript((accessToken) => sessionStorage.setItem("fitpilot_access", accessToken), token);
+  const { restoreProgress, setRecordsUnavailable } = await mockProgress(page);
+  restoreProgress();
+  setRecordsUnavailable(true);
+  await page.goto("/progress?exercise=94");
+  const records = page.getByRole("region", { name: "个人纪录" });
+  await expect(records.getByRole("alert")).toContainText("个人纪录加载失败");
+  await expect(page.getByText(/最大重量变化/)).toBeVisible();
+
+  setRecordsUnavailable(false);
+  await records.getByRole("button", { name: "重试加载纪录" }).click();
+  await expect(records.getByText("90 kg", { exact: true })).toBeVisible();
+  await expect(records.getByText("105.13 kg", { exact: true })).toBeVisible();
+  await expect(records.getByText("664 kg × 次", { exact: true })).toBeVisible();
+  await expect(records.getByText("82.5 kg", { exact: true })).toBeVisible();
+  await expect(records.getByRole("link")).toHaveCount(1);
+
+  await page.getByRole("button", { name: "近 30 天" }).click();
+  const sourceLink = records.getByRole("link", { name: "查看来源训练（最大重量）" });
+  await expect(sourceLink).toBeVisible();
+  await sourceLink.click();
+  await expect(page).toHaveURL(/\/workouts\/summary\?workout=31$/);
+  await expect(page.getByRole("heading", { name: "练后小结" })).toBeVisible();
+  await expect(page.getByText("周五训练", { exact: true })).toBeVisible();
+
+  await page.goBack();
+  await expect(sourceLink).toBeVisible();
+  await page.getByRole("combobox", { name: "选择力量趋势动作" }).selectOption("2");
+  await expect(records.getByText("该动作暂无个人纪录。")).toBeVisible();
+  await expect(sourceLink).toHaveCount(0);
 });

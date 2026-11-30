@@ -6,6 +6,7 @@ import { navigate } from "../../components/AppShell";
 import { Panel } from "../../components/PageParts";
 import { usePositiveIdParam } from "../../components/usePositiveIdParam";
 import { exerciseCatalogQuery } from "../exercise/exerciseCatalogQuery";
+import { ExercisePersonalRecords } from "./ExercisePersonalRecords";
 import { ExerciseProgressPicker, progressExercisePageSize } from "./ExerciseProgressPicker";
 import { ExerciseStrengthTrend, type StrengthProgressPoint, type StrengthTrendRange } from "./ExerciseStrengthTrend";
 import { exerciseProgressHref } from "./exerciseProgressLocation";
@@ -53,6 +54,9 @@ export function ExerciseProgressPanel() {
               onClick={() => void progress.refetch()}>重试加载趋势</button>
           </p>
         ) : <ExerciseStrengthTrend records={progress.data} range={range} onRangeChange={setRange} />}
+      {typeof exerciseId === "number" && !unavailable && (
+        <ExercisePersonalRecords owner={owner} exerciseId={exerciseId} />
+      )}
     </Panel>
   );
 }
