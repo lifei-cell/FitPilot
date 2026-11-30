@@ -875,7 +875,7 @@ pendingActionStorage.ts[PU4T]: F:按用户在会话存储中缓存和清理待�
 sessionStorage.ts[PU4T]: F:按用户在当前标签页保存最近选中的 Agent 会话 ID | R:- | A:loadAgentSession,storeAgentSession,clearAgentSession | S:-
 
 ===/<repository>/web/src/features/plan/===
-ExerciseSearchPicker.tsx[EU4T]: F:延迟动作查询关键词并呈现可选与已选的动作目录结果 | R:code:web/src/api/client.ts | A:ExerciseSearchPicker | S:-
+ExerciseSearchPicker.tsx[EU4T]: F:在计划编辑中延迟搜索动作目录并呈现可添加或已选的结果 | R:code:web/src/features/exercise/exerciseCatalogQuery.ts | A:ExerciseSearchPicker | S:已选的动作禁用重复添加
 PlanBuilder.tsx[AU6M]: F:组织计划草稿基本字段、日程与动作编辑，校验后构造提交请求 | R:code:web/src/features/plan/PlanDayEditor.tsx,code:web/src/features/plan/planBuilderModel.ts | A:PlanBuilder | S:-
 PlanDayEditor.tsx[EU4S]: F:渲染训练日标题、备注和各动作目标编辑，并连接动作选择器 | R:code:web/src/features/plan/ExerciseSearchPicker.tsx,code:web/src/features/plan/planBuilderModel.ts | A:PlanDayEditor | S:-
 PlanDetailPanel.tsx[EU5S]: F:查询计划并显示详情，允许进入草案编辑和保存后的列表刷新 | R:code:web/src/features/plan/PlanBuilder.tsx,code:web/src/features/plan/planBuilderModel.ts | A:PlanDetailPanel | S:更新请求携带已读计划版本
@@ -956,6 +956,7 @@ SchedulerIsolationTest.java[TW5T]: F:在真实 Spring 调度中验证普通定�
 ExerciseMediaPanel.tsx[EU5T]: F:展示选定动作的示意图、素材署名和哔哩哔哩教学播放器 | R:code:web/src/features/exercise/exerciseMediaCatalog.ts | A:ExerciseMediaPanel | S:用户点播后才挂载外站 iframe，收起即卸载。嵌入和跳转都使用同一分集号
 exercise-media-panel.css[FU3T]: F:约束动作图片和嵌入视频的宽高比、控件换行与署名样式 | R:code:web/src/features/exercise/ExerciseMediaPanel.tsx | A:- | S:透明白线示意图使用深色背景以保留可读性
 exerciseMediaCatalog.ts[FU5T]: F:映射内置动作的本地示意图、许可署名与哔哩哔哩视频分集 | R:code:src/main/resources/db/migration/V2__seed_exercises.sql,code:web/README.md | A:findExerciseMedia | S:用中英文名称共同匹配以兼容数据库 ID 差异，名称未匹配时不返回媒体
+exerciseCatalogQuery.ts[IB4T]: F:为动作计划编辑和力量趋势复用动作目录的分页与关键词读取 | R:code:src/main/java/com/fitpilot/exercise/controller/ExerciseController.java | A:exerciseCatalogQuery | S:缓存区分每页数量、关键词与页码；切换请求可取消
 
 ===/<repository>/integrations/pi-coach/===
 .gitignore[FV2T]: F:排除 Pi 适配器本地安装的依赖目录 | R:- | A:node_modules/ | S:-
@@ -972,6 +973,7 @@ server.mjs[EN6T]: F:向 Java 网关提供带鉴权的非流式 Chat Completions 
 adapter.test.mjs[TA5S]: F:以本地 HTTP 和 Pi SDK 的 Responses 流桩验证协议转换、鉴权和故障边界 | R:code:integrations/pi-coach/src/provider.mjs,code:integrations/pi-coach/src/server.mjs,code:integrations/pi-coach/src/credentials.mjs | A:npm test | S:替身覆盖流中限额、非 JSON 和中断；凭证测试并发写入和注销后设备标识连续性
 
 ===/<repository>/web/src/features/progress/===
-ExerciseProgressPanel.tsx[EU5T]: F:选择动作并展示每日最大重量、预估1RM、最近读数及查询状态 | R:code:src/main/java/com/fitpilot/analytics/controller/AnalyticsController.java,code:web/src/components/usePositiveIdParam.ts,code:web/src/features/progress/exerciseProgressLocation.ts | A:ExerciseProgressPanel | S:无地址参数才选目录首项，非法参数不发趋势请求。目录首批外的动作独立补读名称，趋势缓存按账户和动作隔离
-exercise-progress.css[FU3T]: F:适配力量趋势标题、动作选择器和最近读数的窄屏布局 | R:code:web/src/features/progress/ExerciseProgressPanel.tsx | A:.exercise-progress,.exercise-progress-reading | S:选择器保留至少44像素触控高度
+ExerciseProgressPanel.tsx[EU5T]: F:按地址中的动作展示每日最大重量、预估1RM、最近读数和查询状态，并接入动作搜索选择器 | R:code:src/main/java/com/fitpilot/analytics/controller/AnalyticsController.java,code:web/src/components/usePositiveIdParam.ts,code:web/src/features/progress/ExerciseProgressPicker.tsx,code:web/src/features/progress/exerciseProgressLocation.ts | A:ExerciseProgressPanel | S:无地址参数时默认读取未筛选首页首项，搜索不改变默认动作。无效参数不发趋势请求，首页之外独立读取动作名，趋势缓存按账户与动作隔离
+exercise-progress.css[FU3T]: F:布局力量趋势的搜索框、选择器、分页和最近读数 | R:code:web/src/features/progress/ExerciseProgressPanel.tsx,code:web/src/features/progress/ExerciseProgressPicker.tsx | A:.exercise-progress-picker,.exercise-progress-pagination,.exercise-progress-reading | S:搜索框、选择器和分页按钮至少高44像素
 exerciseProgressLocation.ts[CU3T]: F:定义进度页路径并生成指向指定动作的力量趋势链接 | R:- | A:progressPath,exerciseProgressHref | S:-
+ExerciseProgressPicker.tsx[EU5T]: F:搜索动作目录、翻阅匹配结果、选择动作并提供读取失败的重试入口 | R:code:web/src/features/exercise/exerciseCatalogQuery.ts,code:web/src/features/progress/ExerciseProgressPanel.tsx | A:ExerciseProgressPicker,progressExercisePageSize | S:关键词变化回第一页，过渡中隐藏旧页候选。当前动作在匹配页之外时仍保留为选项，只在明确选择后通知上层

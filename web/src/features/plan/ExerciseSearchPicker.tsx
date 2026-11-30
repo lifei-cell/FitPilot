@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { Plus, Search } from "lucide-react";
 import { useDeferredValue, useState } from "react";
-import { api } from "../../api/client";
-import type { Exercise, PageResult } from "../../api/types";
+import type { Exercise } from "../../api/types";
+import { exerciseCatalogQuery } from "../exercise/exerciseCatalogQuery";
 
 type Props = {
   selectedIds: number[];
@@ -13,15 +13,7 @@ export function ExerciseSearchPicker({ selectedIds, onSelect }: Props) {
   const [keyword, setKeyword] = useState("");
   const deferredKeyword = useDeferredValue(keyword.trim());
   const results = useQuery({
-    queryKey: ["exercise-search", deferredKeyword],
-    queryFn: () =>
-      api<PageResult<Exercise>>(
-        `/exercises?size=20${
-          deferredKeyword
-            ? `&keyword=${encodeURIComponent(deferredKeyword)}`
-            : ""
-        }`,
-      ),
+    ...exerciseCatalogQuery({ size: 20, keyword: deferredKeyword }),
     staleTime: 5 * 60_000,
   });
 

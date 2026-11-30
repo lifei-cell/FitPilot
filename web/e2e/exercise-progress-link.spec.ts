@@ -8,9 +8,11 @@ const progressPoints = [
 
 async function mockProgress(page: Page) {
   const requests: string[] = [];
+  const catalogRequests: { keyword: string; page: string }[] = [];
   let retryNeeded = true;
   await page.route("**/api/v1/**", async (route) => {
-    const path = new URL(route.request().url()).pathname;
+    const url = new URL(route.request().url());
+    const path = url.pathname;
     const ok = (data: unknown) => route.fulfill({ json: { code: 0, data } });
     const missing = (code: number) => route.fulfill({ status: 404, json: { code } });
     if (path === "/api/v1/auth/login") return ok({ accessToken: token });
@@ -24,7 +26,15 @@ async function mockProgress(page: Page) {
     ] });
     if (path === "/api/v1/workouts/31/personal-record-summary") return ok({ status: "READY", count: 0 });
     if (path.endsWith("/previous-sets") || path === "/api/v1/analytics/body-weight") return ok([]);
-    if (path === "/api/v1/exercises") return ok({ items: [{ id: 2, name: "杠铃深蹲" }], pages: 4 });
+    if (path === "/api/v1/exercises") {
+      const keyword = url.searchParams.get("keyword") ?? "";
+      const catalogPage = url.searchParams.get("page") ?? "1";
+      catalogRequests.push({ keyword, page: catalogPage });
+      if (keyword === "硬拉") return ok({ pages: 2, items: catalogPage === "1"
+        ? [{ id: 3, name: "传统硬拉" }] : [{ id: 94, name: "相扑硬拉" }] });
+      if (keyword === "Sumo Deadlift") return ok({ pages: 1, items: [{ id: 94, name: "相扑硬拉" }] });
+      return ok(keyword ? { items: [], pages: 0 } : { items: [{ id: 2, name: "杠铃深蹲" }], pages: 4 });
+    }
     if (path === "/api/v1/exercises/94") return ok({ id: 94, name: "相扑硬拉" });
     if (path.startsWith("/api/v1/analytics/exercises/")) {
       requests.push(path);
@@ -36,7 +46,7 @@ async function mockProgress(page: Page) {
     }
     return missing(path.startsWith("/api/v1/exercises/") ? 20001 : 40001);
   });
-  return { requests, restoreProgress: () => { retryNeeded = false; } };
+  return { requests, catalogRequests, restoreProgress: () => { retryNeeded = false; } };
 }
 
 test("手机从练后小结打开不在首批目录的动作趋势，并可重试和切换", async ({ page }) => {
@@ -83,4 +93,40 @@ test("登录后保留趋势地址，已下架和无效链接可以切换到可�
   await page.goto("/progress");
   await expect(page.getByRole("combobox", { name: "选择力量趋势动作" })).toHaveValue("2");
   await expect(page.getByText(/暂无可绘制的数据/)).toBeVisible();
+});
+
+test("在力量趋势按中英文搜索和翻页，选中动作后才切换图表", async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 851 });
+  await page.addInitScript((accessToken) => sessionStorage.setItem("fitpilot_access", accessToken), token);
+  const { requests, catalogRequests, restoreProgress } = await mockProgress(page);
+  restoreProgress();
+  await page.goto("/progress");
+  const picker = page.getByRole("combobox", { name: "选择力量趋势动作" });
+  const search = page.getByRole("searchbox", { name: "搜索力量趋势动作" });
+  const pagination = page.getByRole("navigation", { name: "力量趋势动作分页" });
+  await expect(picker).toHaveValue("2");
+  await expect(page.getByText(/暂无可绘制的数据/)).toBeVisible();
+  await search.fill("硬拉");
+  await expect(picker.locator('option[value="3"]')).toHaveText("传统硬拉");
+  await expect(pagination).toContainText("第 1 页 / 共 2 页");
+  await pagination.getByRole("button", { name: "下一页" }).click();
+  await expect(picker.locator('option[value="94"]')).toHaveText("相扑硬拉");
+  expect(catalogRequests).toContainEqual({ keyword: "硬拉", page: "2" });
+  await expect(picker).toHaveValue("2");
+  expect([...new Set(requests)]).toEqual(["/api/v1/analytics/exercises/2/progress"]);
+
+  await search.fill("Sumo Deadlift");
+  await expect(pagination).toHaveCount(0);
+  await picker.selectOption("94");
+  expect(catalogRequests).toContainEqual({ keyword: "Sumo Deadlift", page: "1" });
+  await expect(page).toHaveURL(/\/progress\?exercise=94$/);
+  const reading = page.getByText(/最大重量 77\.5 kg/);
+  await expect(reading).toBeVisible();
+
+  await search.fill("没有这个动作");
+  await expect(page.getByText("没有找到匹配动作。")).toBeVisible();
+  await expect(picker).toHaveValue("94");
+  await expect(reading).toBeVisible();
+  await search.clear();
+  await expect(pagination).toContainText("第 1 页 / 共 4 页");
 });

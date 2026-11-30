@@ -3,15 +3,44 @@
 }
 
 .exercise-progress .section-title {
-  flex-wrap: wrap;
-  gap: 8px 12px;
   margin-bottom: 16px;
 }
 
-.exercise-progress select {
+.exercise-progress-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.exercise-progress-picker input,
+.exercise-progress-picker select {
   min-height: 44px;
-  max-width: 100%;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 8px;
+  background: #171c1a;
+  color: inherit;
   text-overflow: ellipsis;
+}
+
+.exercise-progress-picker p,
+.exercise-progress-pagination {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.exercise-progress-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.exercise-progress-picker button {
+  min-height: 44px;
 }
 
 .exercise-progress-reading {
