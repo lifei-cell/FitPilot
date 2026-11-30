@@ -168,6 +168,7 @@ export type WorkoutFeedbackInput = {
   painScore: number;
   notes?: string;
 };
+export type WorkoutFeedback = WorkoutFeedbackInput & { workoutId: number; updatedAt: string };
 export type AdjustmentEvidence = {
   windowDays: number;
   completedWorkouts: number;

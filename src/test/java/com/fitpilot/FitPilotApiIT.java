@@ -208,10 +208,20 @@ class FitPilotApiIT {
         JsonNode repeated = call(post("/api/v1/workouts/{id}/complete", workoutId)
                 .header("Authorization", bearer(token)), 200);
         assertThat(repeated.path("data").path("newPersonalRecords").asInt()).isZero();
+        mvc.perform(get("/api/v1/workouts/{id}/feedback", workoutId).header("Authorization", bearer(token)))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value(40001));
         JsonNode feedback = call(put("/api/v1/workouts/{id}/feedback", workoutId)
                 .header("Authorization", bearer(token)).contentType("application/json")
                 .content("{\"fatigueScore\":7,\"painScore\":2,\"notes\":\"左膝轻微紧张\"}"), 200);
         assertThat(feedback.path("data").path("fatigueScore").asInt()).isEqualTo(7);
+        mvc.perform(get("/api/v1/workouts/{id}/feedback", workoutId).header("Authorization", bearer(token)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.notes").value("左膝轻微紧张"));
+        call(put("/api/v1/workouts/{id}/feedback", workoutId)
+                .header("Authorization", bearer(token)).contentType("application/json")
+                .content("{\"fatigueScore\":6,\"painScore\":0}"), 200);
+        mvc.perform(get("/api/v1/workouts/{id}/feedback", workoutId).header("Authorization", bearer(token)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.fatigueScore").value(6))
+                .andExpect(jsonPath("$.data.painScore").value(0)).andExpect(jsonPath("$.data.notes").doesNotExist());
 
         mvc.perform(get("/api/v1/personal-records").header("Authorization", bearer(token)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.length()").value(0));
@@ -239,6 +249,8 @@ class FitPilotApiIT {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.lastCompletedDayId").doesNotExist());
         mvc.perform(put("/api/v1/workouts/{id}/feedback", workoutId).header("Authorization", bearer(otherToken))
                 .contentType("application/json").content("{\"fatigueScore\":3,\"painScore\":0}"))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/workouts/{id}/feedback", workoutId).header("Authorization", bearer(otherToken)))
                 .andExpect(status().isNotFound());
     }
 

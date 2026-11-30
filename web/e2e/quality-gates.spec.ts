@@ -237,7 +237,7 @@ test("从手机练后小结发起指定训练复盘，并可移除关联", async
   expect(createdSessions).toBe(1);
 });
 
-test("从更早一页的训练记录重新打开练后小结并复盘", async ({ page }) => {
+test("从更早一页重新打开练后小结、补填反馈并复盘", async ({ page }) => {
   await page.setViewportSize({ width: 393, height: 851 });
   await authenticated(page);
   const older = { id: 31, name: "上月力量训练", status: "COMPLETED", startedAt: "2026-09-02T08:00:00Z",
@@ -247,6 +247,8 @@ test("从更早一页的训练记录重新打开练后小结并复盘", async ({
     ] }] };
   const cancelled = { ...older, id: 48, name: "已取消的训练", status: "CANCELLED", exercises: [] };
   const historyPages: string[] = [];
+  let feedback: { fatigueScore: number; painScore: number; notes?: string } | undefined;
+  let saveAttempts = 0;
   await page.route("**/api/v1/**", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -259,6 +261,15 @@ test("从更早一页的训练记录重新打开练后小结并复盘", async ({
     }
     if (url.pathname === "/api/v1/workouts/31") return ok(older);
     if (url.pathname === "/api/v1/workouts/31/personal-record-summary") return ok({ status: "READY", count: 2 });
+    if (url.pathname === "/api/v1/workouts/31/feedback") {
+      if (request.method() === "PUT") {
+        saveAttempts += 1;
+        if (saveAttempts === 1) return route.fulfill({ status: 503, json: { code: 503 } });
+        feedback = request.postDataJSON() as typeof feedback;
+      }
+      return feedback ? ok({ ...feedback, workoutId: 31, updatedAt: "2026-11-30T08:00:00" })
+        : route.fulfill({ status: 404, json: { code: 40001 } });
+    }
     if (url.pathname === "/api/v1/workouts/31/exercises/312/previous-sets") {
       return ok([{ id: 100, setNumber: 1, weightKg: 60, reps: 8, completedAt: "2026-08-28T08:05:00Z" }]);
     }
@@ -302,6 +313,33 @@ test("从更早一页的训练记录重新打开练后小结并复盘", async ({
   await expect(list.getByText("上次 60 kg × 8 次")).toBeVisible();
   await expect(list.getByText("2 项")).toBeVisible();
   await expect(list.getByRole("button", { name: "回首页查看下一练" })).toHaveCount(0);
+  const feedbackPanel = list.getByRole("region", { name: "训练后反馈" });
+  await feedbackPanel.getByRole("button", { name: "补填反馈" }).click();
+  await feedbackPanel.getByRole("slider", { name: "疲劳" }).fill("8");
+  await feedbackPanel.getByRole("slider", { name: "疼痛" }).fill("2");
+  const notes = feedbackPanel.getByRole("textbox", { name: "训练备注" });
+  await notes.fill("左膝轻微紧张");
+  const save = feedbackPanel.getByRole("button", { name: "保存反馈" });
+  await save.click();
+  await expect(feedbackPanel.getByRole("alert")).toContainText("反馈未保存");
+  await expect(notes).toHaveValue("左膝轻微紧张");
+  await save.click();
+  await expect(feedbackPanel.getByText("反馈已保存。")).toBeVisible();
+  expect(feedback).toEqual({ fatigueScore: 8, painScore: 2, notes: "左膝轻微紧张" });
+
+  await page.reload();
+  await pagination.getByRole("button", { name: "下一页" }).click();
+  await summaryButton.click();
+  await expect(feedbackPanel.getByText("左膝轻微紧张")).toBeVisible();
+  await feedbackPanel.getByRole("button", { name: "编辑反馈" }).click();
+  await expect(feedbackPanel.getByRole("slider", { name: "疲劳" })).toHaveValue("8");
+  await expect(feedbackPanel.getByRole("slider", { name: "疼痛" })).toHaveValue("2");
+  await expect(notes).toHaveValue("左膝轻微紧张");
+  await notes.fill("");
+  await save.click();
+  await expect(feedbackPanel.getByText("反馈已保存。")).toBeVisible();
+  expect(feedback).toEqual({ fatigueScore: 8, painScore: 2 });
+
   await summaryButton.click();
   await expect(summaryButton).toHaveAttribute("aria-expanded", "false");
   await expect(list.getByRole("heading", { name: "练后小结" })).toHaveCount(0);

@@ -37,7 +37,7 @@ class TrainingAdjustmentEvidenceIT {
         long owner = user("training-evidence");
         long previous = workout(owner, 20, "COMPLETED");
         long recent = workout(owner, 2, "COMPLETED");
-        workout(owner, 29, "COMPLETED");
+        long older = workout(owner, 29, "COMPLETED");
         workout(owner, 3, "CANCELLED");
         workout(user("unrelated-evidence"), 2, "COMPLETED");
         long previousExercise = exercise(previous, 3);
@@ -47,9 +47,9 @@ class TrainingAdjustmentEvidenceIT {
         set(recentExercise, 2, 50, 10, 9, true, true);
         set(recentExercise, 3, 150, 5, 9, false, false);
         jdbc.update("""
-                INSERT INTO workout_feedback(workout_id,user_id,fatigue_score,pain_score,updated_at)
-                VALUES (?,?,4,6,CURRENT_TIMESTAMP - INTERVAL '20 days'), (?,?,6,2,CURRENT_TIMESTAMP)
-                """, previous, owner, recent, owner);
+                INSERT INTO workout_feedback(workout_id,user_id,fatigue_score,pain_score)
+                VALUES (?,?,4,6), (?,?,6,2), (?,?,10,10)
+                """, previous, owner, recent, owner, older, owner);
 
         UUID previousEvent = completionEvent(previous);
         receipt(previousEvent, WorkoutCompletedEventHandler.PR_CONSUMER);

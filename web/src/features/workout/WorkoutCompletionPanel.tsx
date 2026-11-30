@@ -5,6 +5,7 @@ import type { Workout, WorkoutExercise, WorkoutPersonalRecordSummary, WorkoutSet
 import { navigate } from "../../components/AppShell";
 import { Panel } from "../../components/PageParts";
 import { WorkoutReviewLink } from "../agent/WorkoutReviewLink";
+import { WorkoutFeedbackPanel } from "./WorkoutFeedbackPanel";
 import { isCompletedWorkingSet, workoutProgress } from "./workoutProgress";
 import { previousSetsQuery } from "./workoutQueries";
 import "./workout-completion.css";
@@ -45,6 +46,7 @@ export function WorkoutCompletionPanel({ workout, onChooseDay }: { workout: Work
           </ul>
         </section>
       )}
+      <WorkoutFeedbackPanel workoutId={workout.id} heading={onChooseDay ? "h3" : "h4"} />
       <div className="action-row workout-completion-actions">
         {onChooseDay && <>
           <button className="primary-button compact" onClick={() => navigate("/")}>回首页查看下一练</button>

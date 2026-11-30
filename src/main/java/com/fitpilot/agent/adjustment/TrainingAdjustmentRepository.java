@@ -25,7 +25,7 @@ public class TrainingAdjustmentRepository {
         // Use one statement snapshot so a receipt is only visible with the PRs it committed.
         return jdbc.queryForObject("""
                 WITH recent_workouts AS (
-                    SELECT id, completed_at >= CURRENT_TIMESTAMP - INTERVAL '14 days' AS current_period
+                    SELECT id, completed_at, completed_at >= CURRENT_TIMESTAMP - INTERVAL '14 days' AS current_period
                     FROM workout
                     WHERE user_id=? AND status='COMPLETED' AND completed_at >= CURRENT_TIMESTAMP - INTERVAL '28 days'
                 ), recent_exercises AS (
@@ -38,10 +38,11 @@ public class TrainingAdjustmentRepository {
                     FROM workout_set ws JOIN recent_exercises e ON e.id=ws.workout_exercise_id
                     WHERE ws.completed_at IS NOT NULL AND NOT ws.is_warmup
                 ), feedback AS (
-                    SELECT count(*) AS feedback_count, coalesce(avg(fatigue_score),0) AS average_fatigue,
-                           coalesce(max(pain_score) FILTER (WHERE updated_at >= CURRENT_TIMESTAMP - INTERVAL '7 days'),0) AS recent_pain
-                    FROM workout_feedback
-                    WHERE user_id=? AND updated_at >= CURRENT_TIMESTAMP - INTERVAL '28 days'
+                    SELECT count(*) AS feedback_count, coalesce(avg(f.fatigue_score),0) AS average_fatigue,
+                           coalesce(max(f.pain_score) FILTER (
+                               WHERE w.completed_at >= CURRENT_TIMESTAMP - INTERVAL '7 days'),0) AS recent_pain
+                    FROM workout_feedback f JOIN recent_workouts w ON w.id=f.workout_id
+                    WHERE f.user_id=?
                 )
                 SELECT (SELECT count(*) FROM recent_workouts) AS completed_workouts,
                        (SELECT coalesce(sum(target_sets),0) FROM recent_exercises) AS target_sets,

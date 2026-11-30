@@ -205,6 +205,9 @@ describe("WorkoutsPage", () => {
       http.get("/api/v1/workouts/7/personal-record-summary", () => HttpResponse.json({
         code: 0, data: recordsReady ? { status: "READY", count: 0 } : { status: "PENDING" },
       })),
+      http.get("/api/v1/workouts/7/feedback", () => HttpResponse.json({
+        code: 0, data: { workoutId: 7, fatigueScore: 5, painScore: 0, updatedAt: "2026-09-12T08:10:00" },
+      })),
       http.get("/api/v1/workouts/active/current", () => workout
         ? HttpResponse.json({ code: 0, message: "success", data: workout })
         : HttpResponse.json({ code: 30002, message: "no active workout", data: null }, { status: 404 })),
@@ -288,6 +291,7 @@ describe("WorkoutsPage", () => {
       http.get("/api/v1/workouts/7", () => HttpResponse.json({ code: 0, data: current })),
       http.get("/api/v1/workouts/7/exercises/71/previous-sets", () => HttpResponse.json({ code: 0, data: [] })),
       http.get("/api/v1/workouts/7/personal-record-summary", () => HttpResponse.json({ code: 0, data: { status: "PENDING" } })),
+      http.get("/api/v1/workouts/7/feedback", () => HttpResponse.json({ code: 40001 }, { status: 404 })),
       http.get("/api/v1/workouts", () => HttpResponse.json({ code: 0, data: { items: [] } })),
       http.get("/api/v1/training-plans/active/current", () => HttpResponse.json({ code: 0, data: plan })),
       http.post("/api/v1/workouts/6/exercises/61/sets", ({ request }) => {

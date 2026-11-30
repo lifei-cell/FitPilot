@@ -106,7 +106,7 @@ v2-events.md[SM5T]: F:说明 Workout/PR 事件的 Outbox、Inbox、死信和恢�
 v3-rag.md[SA5S]: F:说明带引用的混合检索、语料隔离、模型版本操作与向量查询对照 | R:code:src/main/resources/db/migration/V22__isolate_rag_evaluation_corpora.sql,code:src/main/resources/db/migration/V24__isolate_knowledge_embedding_spaces.sql,code:docs/runbooks/release-rollback.md,code:scripts/performance/run-rag-vector-search.py | A:/reembed,EMBEDDING_MODEL_REVISION | S:V22 先停旧后端和评测。V24 滚动发布保持现有模型，旧代码退出后再切换，准备期发生换版的文档须补算。延迟对照只涵盖单连接数据库查询
 v4-agent.md[SA5T]: F:说明单 Agent 工作流的编排分工、工具授权、确认及审计边界 | R:code:docs/architecture/v5-production.md | A:RULE_WORKFLOW | S:未确认零业务写；确认只创建草稿并受身份及重放规则约束
 v5-production.md[SG5T]: F:描述模型网关、评测生命周期、观测与容器交付门禁 | R:code:docs/architecture/v4-agent.md,code:docs/runbooks/release-rollback.md,code:src/main/java/com/fitpilot/infrastructure/scheduling/BackgroundSchedulingConfig.java | A:- | S:评测心跳和恢复不使用普通后台调度池。模型不拥有授权和写入权，发布证据需区分本机与生产环境
-v6-ai-product.md[SA5T]: F:说明 V6 持久会话、可解释计划调整、产品指标和 RAG 治理 | R:code:docs/release/ai-product-value-metrics-validation.md | A:- | S:保留期跳过有效待确认动作。进阶需可比较的训练量及已提交的个人纪录消费回执
+v6-ai-product.md[SA5T]: F:说明持久会话、练后反馈、可解释调整、产品指标和 RAG 治理 | R:code:docs/release/ai-product-value-metrics-validation.md,code:src/main/java/com/fitpilot/agent/adjustment/TrainingAdjustmentRepository.java | A:- | S:保留期跳过有效待确认动作。反馈按场次完成时间统计，进阶需可比训练量及已提交的个人纪录消费回执
 
 ===/<repository>/docs/interview/===
 01-Java-Spring-领域与数据库.md[SB4M]: F:整理模块化、Spring 事务与鉴权、PostgreSQL 不变量和交付的面试资料 | R:code:docs/project-structure.md | A:- | S:-
@@ -309,7 +309,7 @@ FitPilotApplication.java[EG5T]: F:启动 Spring Boot 4，扫描各业务 Mapper 
 
 ===/<repository>/src/main/java/com/fitpilot/agent/adjustment/===
 TrainingAdjustmentDtos.java[CA4T]: F:定义训练调整的分析证据、提议和历史视图合同 | R:- | A:Evidence,Context,AdjustmentProposal,AdjustmentView | S:-
-TrainingAdjustmentRepository.java[PA7S]: F:读取训练调整证据快照并持久化提议和决定 | R:code:src/main/java/com/fitpilot/infrastructure/events/WorkoutCompletedEventHandler.java,database://fitpilot/public/plan_adjustment | A:metrics,create,hasPending,findPendingForSource,findPendingAction,decide | S:单语句读取训练组和个人纪录回执；只接受绑定对应训练完成事件的 PR 回执。更新提议限归属与待确认态，调用者先锁动作
+TrainingAdjustmentRepository.java[PA7S]: F:读取训练调整证据快照并持久化提议和决定 | R:code:src/main/java/com/fitpilot/infrastructure/events/WorkoutCompletedEventHandler.java,database://fitpilot/public/plan_adjustment,database://fitpilot/public/workout_feedback | A:metrics,create,hasPending,findPendingForSource,findPendingAction,decide | S:单语句对齐训练事实与关联完成事件的个人纪录回执。反馈按场次完成时间入窗。提议只更新所属待确认行，调用方先锁动作
 TrainingAdjustmentService.java[AA7S]: F:依据训练证据判定调整规则、构造并校验草案和查询历史 | R:code:src/main/java/com/fitpilot/agent/adjustment/TrainingAdjustmentRepository.java,code:src/main/java/com/fitpilot/plan/application/TrainingPlanService.java | A:analyze,context,deterministicPlan,validate,proposal,list | S:前一窗口训练量为零或缺少 PR 回执时暂停进阶。改换动作需有效引用且匹配原主要肌群，近期疼痛达到四分时限制进阶
 
 ===/<repository>/src/main/java/com/fitpilot/agent/application/===
@@ -649,7 +649,7 @@ WorkoutFeedbackService.java[AB6T]: F:锁定所属已完成训练，新增或更�
 WorkoutService.java[AB9M]: F:事务化首次或普通开练、记组和完成训练，并读取快照、计划最近完成日和个人纪录状态 | R:code:src/main/java/com/fitpilot/workout/repository/WorkoutRepository.java,code:src/main/java/com/fitpilot/plan/application/TrainingPlanService.java,code:src/main/java/com/fitpilot/infrastructure/events/WorkoutCompletedEventHandler.java | A:create,startFirst,addSet,complete,planProgress,personalRecordSummary | S:两类开练先锁用户并重放匹配的数据库幂等请求，首练将建计划、仅无活动计划时激活及首日处方快照放在同一事务。既有训练写先锁所属父行，完成与事件原子提交。个人纪录查询只在匹配消费回执可见后返回计数
 
 ===/<repository>/src/main/java/com/fitpilot/workout/controller/===
-WorkoutController.java[EB7S]: F:暴露首练及普通开练、训练历史、组编辑、完成反馈和计划进度及个人纪录状态 | R:code:src/main/java/com/fitpilot/workout/application/WorkoutService.java,code:src/main/java/com/fitpilot/workout/application/RecoverableSetService.java | A:/api/v1/workouts,/api/v1/workouts/first-session,/api/v1/workouts/plan-progress,/api/v1/workouts/{id}/personal-record-summary,Client-Operation-Id | S:首练使用训练计划创建校验和标准开练幂等元数据，离线记组使用独立操作 UUID。个人纪录读取绑定认证用户和训练
+WorkoutController.java[EB7S]: F:暴露开练、组编辑、历史、场次反馈、计划进度及个人纪录状态接口 | R:code:src/main/java/com/fitpilot/workout/application/WorkoutService.java,code:src/main/java/com/fitpilot/workout/application/RecoverableSetService.java,code:src/main/java/com/fitpilot/workout/application/WorkoutFeedbackService.java | A:/api/v1/workouts,/first-session,/plan-progress,/{id}/personal-record-summary,/{id}/feedback,Client-Operation-Id | S:首练复用创建计划校验和开练幂等元数据，离线记组用独立操作 UUID。反馈读取只返回本人该场记录，缺失与跨账户均返回 404
 
 ===/<repository>/src/main/java/com/fitpilot/workout/domain/===
 Workout.java[DB4T]: F:映射训练主行、计划来源、状态、时长及开练幂等字段 | R:- | A:workout | S:-
@@ -708,7 +708,7 @@ token_bucket.lua[KP6T]: F:在 Redis 原子计算补充、扣减、过期并返�
 
 ===/<repository>/src/test/java/com/fitpilot/===
 FitPilotAgentProductMetricsIT.java[TO5M]: F:以数据库构造用户、建议、执行与结果样本，验收运维响应和 Gauge | R:code:src/main/java/com/fitpilot/agent/product/AgentProductMetricsService.java | A:- | S:-
-FitPilotApiIT.java[TG7L]: F:用真实 PostgreSQL 和 Redis 验证核心接口、鉴权缓存、Agent 确认与单场复盘、评测、首练和训练恢复 | R:code:src/main/java/com/fitpilot/workout/controller/WorkoutController.java,code:src/main/java/com/fitpilot/workout/application/RecoverableSetService.java,code:src/main/java/com/fitpilot/agent/application/AgentOrchestrator.java | A:firstSessionActivatesAndStartsAtomicallyWithDurableReplay,reviewsOnlyTheSelectedCompletedWorkoutWithoutProposingChanges | S:隔离认证限流来源。清 Redis 核对首练回放与回滚及组回执重放。复盘核对选定场次、归属与终态限制，且无待确认动作
+FitPilotApiIT.java[TG7L]: F:用真实 PostgreSQL 和 Redis 验证核心接口、鉴权缓存、Agent 确认与复盘、评测、首练和训练恢复 | R:code:src/main/java/com/fitpilot/workout/controller/WorkoutController.java,code:src/main/java/com/fitpilot/workout/application/RecoverableSetService.java,code:src/main/java/com/fitpilot/agent/application/AgentOrchestrator.java | A:firstSessionActivatesAndStartsAtomicallyWithDurableReplay,reviewsOnlyTheSelectedCompletedWorkoutWithoutProposingChanges,completeUserPlanWorkoutPrAndAnalyticsFlow | S:隔离认证限流来源。清 Redis 确认首练和组回执重放。复盘核验所选已完成场次且无待确认动作。反馈覆盖空态、修改和跨账户读取拒绝
 FitPilotEventFlowIT.java[TM6S]: F:用真实 Kafka、Redis 和 PostgreSQL 验证训练完成事件、纪录统计接口和投影幂等 | R:code:src/main/java/com/fitpilot/infrastructure/events/WorkoutCompletedEventHandler.java | A:relaysWorkoutAndProjectsPrAnalyticsAndNotificationsIdempotently | S:接口断言等待真实消费完成后读取 READY 计数，再重投事件核对纪录与通知不重复
 FitPilotLlmFlowIT.java[TA5S]: F:用回环模型桩回归主备切换、规则降级、调用审计和单场复盘的全场证据 | R:code:src/main/java/com/fitpilot/llm/infrastructure/OpenAiCompatibleClient.java,code:src/main/java/com/fitpilot/agent/application/WorkoutReviewService.java | A:primaryFallbackAndRuleFallbackRemainSafeAndAudited,reviewSendsOnlyTheSelectedWorkoutFactsToTheModel | S:每例隔离熔断。复盘验证第十三个动作仍参与全场聚合，已截断明细、热身和私人备注不会污染相应指标或模型上下文，且不调用意图分类
 FitPilotRagFlowIT.java[TA7L]: F:用真实 PostgreSQL 与 Elasticsearch 验证混合检索、向量补算、评测隔离及文档版本恢复 | R:code:src/main/java/com/fitpilot/rag/infrastructure/KnowledgeRepository.java,code:src/main/java/com/fitpilot/rag/infrastructure/ElasticsearchKnowledgeIndex.java,code:src/main/java/com/fitpilot/rag/application/KnowledgeEmbeddingService.java | A:ingestsSearchesReindexesAndDeletesKnowledgeWithCitations | S:清空所选文档的模型向量后验证 BM25 引用仍指向原分块，补算保持文档版本且重复调用不多写。三种范围共享外部标识和类别，验证无类别查询及反馈过滤；指定删除的并发用例先排空后台删除队列
@@ -716,7 +716,7 @@ FitPilotRedisDegradationIT.java[TR5T]: F:在 Redis 连接拒绝时验证 readine
 
 ===/<repository>/src/test/java/com/fitpilot/agent/adjustment/===
 TrainingAdjustmentServiceTest.java[TA5S]: F:验证训练调整的数据不足、疼痛安全、减量和动作替换规则 | R:code:src/main/java/com/fitpilot/agent/adjustment/TrainingAdjustmentService.java | A:- | S:缺历史训练量或缺 PR 回执时拒绝进阶，已有的疼痛和减量规则仍生效
-TrainingAdjustmentEvidenceIT.java[TA6S]: F:在真实 PostgreSQL 验证训练量和 PR 投影完整性证据 | R:code:src/main/java/com/fitpilot/agent/adjustment/TrainingAdjustmentRepository.java | A:- | S:无分析投影也得到两段训练量，Analytics 回执不能替代 PR，缺少完成事件同样阻止认定投影完整
+TrainingAdjustmentEvidenceIT.java[TA6S]: F:在真实 PostgreSQL 验证训练量、反馈时间窗口及个人纪录投影完整性 | R:code:src/main/java/com/fitpilot/agent/adjustment/TrainingAdjustmentRepository.java | A:readsCommittedVolumeAndRequiresThePrReceiptForEachRecentWorkout | S:旧场次今日提交反馈不刷新其统计窗口。无分析投影仍有两段训练量，分析回执不能替代对应完成事件的个人纪录回执
 
 ===/<repository>/src/test/java/com/fitpilot/agent/application/===
 AgentPlannerTest.java[TA4T]: F:验证规则规划器稳定选中接受数据集的精确工具序列 | R:code:src/main/java/com/fitpilot/agent/application/AgentPlanner.java | A:- | S:-
@@ -849,7 +849,7 @@ vite-env.d.ts[FV2T]: F:向 TypeScript 提供 Vite 客户端及 import.meta.env �
 
 ===/<repository>/web/src/api/===
 client.ts[IN7T]: F:封装同源 API、访问令牌、统一错误与共享刷新请求 | R:code:web/src/auth/AuthContext.tsx | A:api,AUTH_EXPIRED_EVENT | S:并发 401 共用刷新请求；每个原请求最多重试一次
-types.ts[CN5M]: F:定义 Web 的分页、训练计划、会话、训练组回执、完成响应、个人纪录统计状态和引文接口形状 | R:- | A:WorkoutCompletion,WorkoutPersonalRecordSummary | S:个人纪录统计仅 READY 状态携带计数
+types.ts[CN5M]: F:定义 Web 的分页、计划、会话、训练与组回执、反馈、个人纪录状态及引用接口形状 | R:- | A:WorkoutCompletion,WorkoutFeedback,WorkoutPersonalRecordSummary | S:个人纪录统计仅 READY 状态携带计数
 
 ===/<repository>/web/src/auth/===
 AuthContext.tsx[AI6S]: F:提供登录、注册、注销和认证过期的前端上下文 | R:code:web/src/api/client.ts | A:AuthProvider,useAuth | S:过期时按前一用户清 Agent 存储并清查询缓存
@@ -890,7 +890,7 @@ first-workout-panel.css[FU4T]: F:布局首练筛选、预设选项、动作预�
 
 ===/<repository>/web/src/features/workout/===
 QuickSetForm.tsx[EU6S]: F:在动作记组区显示历史参考、重量步进、沿用上组、组同步状态及休息计时 | R:code:web/src/features/workout/workoutQueries.ts,code:web/src/features/workout/workoutRecoveryStore.ts,code:web/src/features/workout/quick-set-form.css | A:QuickSetForm | S:快捷输入只改本机草稿，沿用上组只复制重量与次数，同一提交正文沿用尝试 UUID。按最新正式组的本地操作标记显示待同步
-WorkoutFeedbackForm.tsx[EU4T]: F:采集完成训练时的疲劳、疼痛和备注，支持跳过 | R:- | A:WorkoutFeedbackForm | S:-
+WorkoutFeedbackForm.tsx[EU4T]: F:共用疲劳、疼痛和备注表单完成训练或编辑已完成场次的反馈 | R:code:web/src/api/types.ts | A:WorkoutFeedbackForm | S:编辑时预填已保存值，空备注省略字段以支持清空
 WorkoutSetEditor.tsx[EU5S]: F:编辑已记录组的重量、次数、强度及标记，提供删除二次确认 | R:- | A:WorkoutSetEditor | S:-
 syncWorkoutQueue.ts[AR7T]: F:按账户串行补交训练组并回读服务端，支持指定训练重试 | R:code:web/src/features/workout/workoutRecoveryStore.ts | A:syncWorkoutQueue | S:冲突暂停同训练后续组；自动跳过已暂停训练。显式重试等待已有任务，后续自动同步不能被单场任务吞掉。回读只更新同训练快照
 useWorkoutRecovery.ts[AR7S]: F:结合活动训练、快照和本机队列，提供按训练分组的冲突和同步、完成状态 | R:code:web/src/features/workout/syncWorkoutQueue.ts,code:web/src/features/workout/workoutRecoveryStore.ts,code:web/src/features/workout/workoutQueries.ts | A:useWorkoutRecovery | S:服务端活动训练优先。完成只检查当前训练的待同步组和草稿；离线或读取存储失败时阻止。手动重试后刷新对应冲突详情
@@ -905,12 +905,13 @@ workout-rest-timer.css[FU3T]: F:定义组间计时的状态、数字排版和窄
 WorkoutProgressSummary.tsx[EU5T]: F:显示计划组数进度，并将焦点和视口定位到首个待练动作 | R:code:web/src/features/workout/workout-progress.css,code:web/src/features/workout/workoutProgress.ts | A:WorkoutProgressSummary,workoutExerciseHeadingId | S:没有正数计划组数时不展示总进度
 workout-progress.css[FU3T]: F:定义计划进度条及动作组数布局，为定位后的标题预留滚动偏移 | R:code:web/src/features/workout/WorkoutProgressSummary.tsx | A:- | S:-
 workoutProgress.ts[DB5T]: F:确定完成的正式组并计算每个动作、整场计划及下一待练动作的进度 | R:code:web/src/features/workout/workoutRecoveryStore.ts | A:isCompletedWorkingSet,workoutProgress | S:完成组须有完成时间且次数为正，热身组排除。总完成度按各动作目标封顶，无目标动作只计自身组数
-WorkoutCompletionPanel.tsx[EU6S]: F:从训练快照展示训练用时、正式组进度、最重组对比和个人纪录，服务于即时完成和历史回看 | R:code:web/src/features/workout/workoutQueries.ts,code:web/src/features/workout/workoutProgress.ts,code:web/src/features/agent/WorkoutReviewLink.tsx | A:WorkoutCompletionPanel | S:有选择训练日回调才显示下一练操作，两种入口都可复盘。重量相同时取次数更多的组；纪录待处理时有限轮询并允许手动刷新
-workout-completion.css[FU4T]: F:为即时和历史练后小结的标题、指标、同动作对比及操作提供窄屏自适应布局 | R:code:web/src/features/workout/WorkoutCompletionPanel.tsx | A:.workout-completion | S:-
+WorkoutCompletionPanel.tsx[EU6S]: F:从训练快照展示用时、正式组进度、最重组对比和个人纪录，提供反馈及复盘入口 | R:code:web/src/features/workout/workoutQueries.ts,code:web/src/features/workout/workoutProgress.ts,code:web/src/features/workout/WorkoutFeedbackPanel.tsx,code:web/src/features/agent/WorkoutReviewLink.tsx | A:WorkoutCompletionPanel | S:即时完成和历史小结共用反馈与复盘。仅有训练日回调时显示下一练。重量相同取次数更多的组，纪录待处理时有限轮询
+workout-completion.css[FU4S]: F:为即时及历史小结的指标、动作对比和反馈提供窄屏布局 | R:code:web/src/features/workout/WorkoutCompletionPanel.tsx,code:web/src/features/workout/WorkoutFeedbackPanel.tsx | A:.workout-completion,.workout-completion-feedback | S:反馈按钮至少 44 像素高，备注保留换行
 workoutQueries.ts[IB5T]: F:封装普通开练、首练、计划进度、上次正式组及指定场次冲突详情，按计划顺序计算下一练 | R:code:src/main/java/com/fitpilot/workout/controller/WorkoutController.java | A:startWorkout,startFirstWorkout,workoutPlanProgressQuery,nextPlanDay,previousSetsQuery,workoutConflictQuery | S:首练原样提交调用方正文和幂等键。最近完成日失效或已到末尾时回第一练，计划进度随历史失效。冲突详情按账户和训练ID缓存并核验返回归属
 quick-set-form.css[FU4T]: F:布局快速记组区的重量步进、次数和 RPE、提交入口、状态与计时控件 | R:code:web/src/features/workout/QuickSetForm.tsx | A:.quick-set,.quick-set-form | S:记组输入、提交和计时操作保留至少 44 像素触控高度
 WorkoutSyncConflictCard.tsx[EU6T]: F:按训练显示服务器状态、结束时间和本机待确认组，提供单场重试与导出 | R:code:web/src/features/workout/workoutQueries.ts,code:web/src/features/workout/workoutRecoveryStore.ts | A:WorkoutSyncConflictCard | S:服务端组按同动作的操作UUID核对。详情不可用时仍显示本机组；时间只取服务端返回值
 workout-sync-conflict.css[FU3T]: F:定义同步冲突卡、组清单与窄屏自动换行的触控操作区样式 | R:code:web/src/features/workout/WorkoutSyncConflictCard.tsx | A:.workout-sync-conflict | S:-
+WorkoutFeedbackPanel.tsx[EU5T]: F:在练后小结展示当前场次反馈，允许补填和修改 | R:code:web/src/features/workout/WorkoutFeedbackForm.tsx,code:src/main/java/com/fitpilot/workout/controller/WorkoutController.java | A:WorkoutFeedbackPanel | S:缓存按账户和场次隔离。仅训练 404 业务码映射空态，保存失败保留输入，成功后用服务端回执更新缓存
 
 ===/<repository>/web/src/pages/===
 AuthPage.tsx[EU4S]: F:展示注册和登录表单，提交认证并反馈忙碌和错误状态 | R:code:web/src/auth/AuthContext.tsx | A:AuthPage | S:-

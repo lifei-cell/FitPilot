@@ -129,6 +129,11 @@ public class WorkoutController {
         return ApiResponse.success(completed);
     }
 
+    @GetMapping("/{id}/feedback")
+    ApiResponse<WorkoutDtos.FeedbackView> getFeedback(@PathVariable long id, Authentication auth) {
+        return ApiResponse.success(feedback.find(CurrentUser.id(auth), id));
+    }
+
     @PutMapping("/{id}/feedback")
     ApiResponse<WorkoutDtos.FeedbackView> feedback(@PathVariable long id,
             @Valid @RequestBody WorkoutDtos.FeedbackRequest request, Authentication auth) {

@@ -65,3 +65,43 @@
 .workout-completion-actions {
   flex-wrap: wrap;
 }
+
+.workout-completion-feedback {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.workout-completion-feedback p,
+.workout-completion-feedback dl,
+.workout-completion-feedback dd {
+  margin: 0;
+}
+
+.workout-completion-feedback dl,
+.workout-completion-feedback dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+
+.workout-completion-feedback dt {
+  color: var(--muted);
+}
+
+.workout-completion-feedback .workout-feedback {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.workout-completion-feedback button {
+  min-height: 44px;
+}
+
+.workout-feedback-notes {
+  white-space: pre-wrap;
+}
