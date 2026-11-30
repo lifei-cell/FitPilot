@@ -2,9 +2,10 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { api } from "../../api/client";
 import type { Workout, WorkoutExercise, WorkoutPersonalRecordSummary, WorkoutSet } from "../../api/types";
-import { navigate } from "../../components/AppShell";
+import { AppLink, navigate } from "../../components/AppShell";
 import { Panel } from "../../components/PageParts";
 import { WorkoutReviewLink } from "../agent/WorkoutReviewLink";
+import { exerciseProgressHref } from "../progress/exerciseProgressLocation";
 import { WorkoutFeedbackPanel } from "./WorkoutFeedbackPanel";
 import { isCompletedWorkingSet, workoutProgress } from "./workoutProgress";
 import { previousSetsQuery } from "./workoutQueries";
@@ -96,6 +97,10 @@ function ExerciseComparison({ workoutId, exercise, current }: { workoutId: numbe
       <span>本次 {formatSet(current)}</span>
       <span>{last ? `上次 ${formatSet(last)}` : previous.isError ? "暂时无法加载上次记录"
         : previous.isPending ? "正在加载上次记录…" : "暂无上次正式组"}</span>
+      {Number.isSafeInteger(exercise.exerciseId) && exercise.exerciseId > 0 && (
+        <AppLink className="secondary-button" href={exerciseProgressHref(exercise.exerciseId)}
+          aria-label={`查看${exercise.exerciseName}的趋势`}>查看趋势</AppLink>
+      )}
     </li>
   );
 }

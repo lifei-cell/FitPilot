@@ -1,0 +1,86 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const token = "header.eyJzdWIiOiI5OSJ9.signature";
+const progressPoints = [
+  { date: "2026-11-10", maxWeight: 72.5, estimated1rm: 87 },
+  { date: "2026-11-20", maxWeight: 77.5, estimated1rm: 93 },
+];
+
+async function mockProgress(page: Page) {
+  const requests: string[] = [];
+  let retryNeeded = true;
+  await page.route("**/api/v1/**", async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    const ok = (data: unknown) => route.fulfill({ json: { code: 0, data } });
+    const missing = (code: number) => route.fulfill({ status: 404, json: { code } });
+    if (path === "/api/v1/auth/login") return ok({ accessToken: token });
+    if (path === "/api/v1/workouts/31") return ok({ id: 31, name: "周五训练", status: "COMPLETED", exercises: [
+      { id: 310, exerciseId: 94, exerciseName: "相扑硬拉", sets: [
+        { id: 3100, reps: 6, weightKg: 77.5, completedAt: "2026-11-20T08:12:00Z" },
+      ] },
+      { id: 311, exerciseId: 95, exerciseName: "腿举热身", sets: [
+        { id: 3110, reps: 8, weightKg: 30, isWarmup: true, completedAt: "2026-11-20T08:13:00Z" },
+      ] },
+    ] });
+    if (path === "/api/v1/workouts/31/personal-record-summary") return ok({ status: "READY", count: 0 });
+    if (path.endsWith("/previous-sets") || path === "/api/v1/analytics/body-weight") return ok([]);
+    if (path === "/api/v1/exercises") return ok({ items: [{ id: 2, name: "杠铃深蹲" }], pages: 4 });
+    if (path === "/api/v1/exercises/94") return ok({ id: 94, name: "相扑硬拉" });
+    if (path.startsWith("/api/v1/analytics/exercises/")) {
+      requests.push(path);
+      if (path.endsWith("/94/progress")) {
+        return retryNeeded ? route.fulfill({ status: 503, json: { code: 503 } }) : ok(progressPoints);
+      }
+      if (path.endsWith("/2/progress")) return ok([]);
+      return missing(20001);
+    }
+    return missing(path.startsWith("/api/v1/exercises/") ? 20001 : 40001);
+  });
+  return { requests, restoreProgress: () => { retryNeeded = false; } };
+}
+
+test("手机从练后小结打开不在首批目录的动作趋势，并可重试和切换", async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 851 });
+  await page.addInitScript((accessToken) => sessionStorage.setItem("fitpilot_access", accessToken), token);
+  const { requests, restoreProgress } = await mockProgress(page);
+  await page.goto("/workouts/summary?workout=31");
+  await expect(page.getByRole("link", { name: "查看腿举热身的趋势" })).toHaveCount(0);
+  await page.getByRole("link", { name: "查看相扑硬拉的趋势" }).click();
+  await expect(page).toHaveURL(/\/progress\?exercise=94$/);
+  const picker = page.getByRole("combobox", { name: "选择力量趋势动作" });
+  await expect(picker.locator("option:checked")).toHaveText("相扑硬拉");
+  await expect(page.getByRole("alert")).toContainText("力量趋势加载失败");
+  expect([...new Set(requests)]).toEqual(["/api/v1/analytics/exercises/94/progress"]);
+  restoreProgress();
+  await page.getByRole("button", { name: "重试加载趋势" }).click();
+  const reading = page.getByText("2026-11-20 · 最大重量 77.5 kg · 预估 1RM 93 kg");
+  await expect(reading).toBeVisible();
+  await page.reload();
+  await expect(reading).toBeVisible();
+  await picker.selectOption("2");
+  await expect(page).toHaveURL(/\/progress\?exercise=2$/);
+  await expect(page.getByText(/暂无可绘制的数据/)).toBeVisible();
+  await page.goBack();
+  await expect(picker).toHaveValue("94");
+  await expect(reading).toBeVisible();
+});
+
+test("登录后保留趋势地址，已下架和无效链接可以切换到可用动作", async ({ page }) => {
+  const { requests } = await mockProgress(page);
+  await page.goto("/progress?exercise=99");
+  await page.getByLabel("用户名").fill("athlete");
+  await page.getByLabel("密码").fill("demo-password");
+  expect(requests).toEqual([]);
+  await page.getByRole("button", { name: "进入训练台" }).click();
+  await expect(page).toHaveURL(/\/progress\?exercise=99$/);
+  await expect(page.getByText(/该动作已不可用/)).toBeVisible();
+  const beforeInvalid = requests.length;
+  await page.goto("/progress?exercise=0");
+  await expect(page.getByText(/动作链接无效/)).toBeVisible();
+  expect(requests).toHaveLength(beforeInvalid);
+  await page.getByRole("combobox", { name: "选择力量趋势动作" }).selectOption("2");
+  await expect(page.getByText(/暂无可绘制的数据/)).toBeVisible();
+  await page.goto("/progress");
+  await expect(page.getByRole("combobox", { name: "选择力量趋势动作" })).toHaveValue("2");
+  await expect(page.getByText(/暂无可绘制的数据/)).toBeVisible();
+});

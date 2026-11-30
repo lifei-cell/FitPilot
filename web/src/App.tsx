@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState, type ComponentType } from "react";
 import { useAuth } from "./auth/AuthContext";
 import { AppShell } from "./components/AppShell";
+import { progressPath } from "./features/progress/exerciseProgressLocation";
 import { workoutSummaryPath } from "./features/workout/workoutLocation";
 import { AuthPage } from "./pages/AuthPage";
 import { DashboardPage } from "./pages/DashboardPage";
@@ -37,7 +38,7 @@ const routes: Record<string, ComponentType> = {
   "/workouts": WorkoutsPage,
   [workoutSummaryPath]: WorkoutSummaryPage,
   "/exercises": ExercisesPage,
-  "/progress": ProgressPage,
+  [progressPath]: ProgressPage,
   "/coach": CoachPage,
   "/notifications": NotificationsPage,
   "/profile": ProfilePage,
@@ -52,7 +53,7 @@ export function App() {
     return () => removeEventListener("popstate", update);
   }, []);
   if (!auth.authenticated || path === "/login" || path === "/register")
-    return <AuthPage keepRequestedPage={path === workoutSummaryPath} />;
+    return <AuthPage keepRequestedPage={path === workoutSummaryPath || path === progressPath} />;
   const Page = routes[path] ?? DashboardPage;
   return (
     <AppShell>

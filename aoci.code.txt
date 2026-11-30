@@ -842,7 +842,7 @@ vitest.config.ts[FQ4T]: F:定义 jsdom 单测、MSW 初始化及前端覆盖率�
 hosting.json[FV3T]: F:声明 Web 托管项目当前没有 D1 或 R2 绑定 | R:- | A:d1,r2 | S:-
 
 ===/<repository>/web/src/===
-App.tsx[EU5T]: F:依认证状态显示登录页或应用壳，按路径懒加载主要业务页面及独立训练小结 | R:code:web/src/auth/AuthContext.tsx,code:web/src/components/AppShell.tsx,code:web/src/pages/WorkoutSummaryPage.tsx | A:App | S:未登录访问独立小结时保留原地址，登录后仍按场次参数打开
+App.tsx[EU5T]: F:依认证状态显示登录页或应用壳，按路径懒加载业务页面 | R:code:web/src/auth/AuthContext.tsx,code:web/src/components/AppShell.tsx,code:web/src/pages/AuthPage.tsx | A:App | S:未登录访问独立小结或进度页时保留原地址，认证后继续处理链接上的目标场次或动作
 main.tsx[EU5T]: F:挂载 React、查询客户端及认证上下文，并在生产注册离线壳 Worker | R:code:web/vite.config.ts,code:web/src/App.tsx | A:- | S:-
 styles.css[FU4L]: F:定义全局主题、导航、概览以及训练动作等页面区域的响应式样式 | R:code:web/src/main.tsx,code:web/src/pages/DashboardPage.tsx,code:web/src/pages/WorkoutsPage.tsx | A:.dashboard-workout-actions,.exercise-live | S:概览操作区位于装饰数字上方。窄屏隐藏训练动作的装饰序号以腾出记组宽度
 vite-env.d.ts[FV2T]: F:向 TypeScript 提供 Vite 客户端及 import.meta.env 声明 | R:- | A:- | S:-
@@ -858,6 +858,7 @@ AuthContext.tsx[AI6S]: F:提供登录、注册、注销和认证过期的前端�
 AppShell.tsx[EU5T]: F:渲染主导航、应用壳与退出入口，并提供站内路径切换链接 | R:code:web/src/auth/AuthContext.tsx,code:web/src/App.tsx | A:AppShell,navigate,AppLink | S:站内切换主动派发历史事件，同路径的查询参数变化也可被订阅。带修饰键的链接点击保留浏览器行为
 Brand.tsx[EU3T]: F:呈现首页品牌链接和可选紧凑图标 | R:- | A:Brand | S:-
 PageParts.tsx[EU3T]: F:复用页面标题、卡片、分区、空态和状态样式组件 | R:- | A:PageHeader,Panel,SectionTitle,Empty,Status | S:-
+usePositiveIdParam.ts[CU4T]: F:订阅地址变化并解析表示资源标识的查询参数 | R:code:web/src/components/AppShell.tsx | A:usePositiveIdParam | S:缺失返回undefined，非法返回null。只接受无前导零的正安全整数
 
 ===/<repository>/web/src/features/agent/===
 AdjustmentInsightCard.tsx[EU4T]: F:显示计划调整规则、训练事实证据与拒绝调整入口 | R:- | A:AdjustmentInsightCard | S:-
@@ -905,15 +906,15 @@ workout-rest-timer.css[FU3T]: F:定义组间计时的状态、数字排版和窄
 WorkoutProgressSummary.tsx[EU5T]: F:显示计划组数进度，并将焦点和视口定位到首个待练动作 | R:code:web/src/features/workout/workout-progress.css,code:web/src/features/workout/workoutProgress.ts | A:WorkoutProgressSummary,workoutExerciseHeadingId | S:没有正数计划组数时不展示总进度
 workout-progress.css[FU3T]: F:定义计划进度条及动作组数布局，为定位后的标题预留滚动偏移 | R:code:web/src/features/workout/WorkoutProgressSummary.tsx | A:- | S:-
 workoutProgress.ts[DB5T]: F:确定完成的正式组并计算每个动作、整场计划及下一待练动作的进度 | R:code:web/src/features/workout/workoutRecoveryStore.ts | A:isCompletedWorkingSet,workoutProgress | S:完成组须有完成时间且次数为正，热身组排除。总完成度按各动作目标封顶，无目标动作只计自身组数
-WorkoutCompletionPanel.tsx[EU6S]: F:在即时完成、历史展开和独立页面展示用时、组进度、最重组对比、个人纪录、反馈及复盘入口 | R:code:web/src/features/workout/workoutQueries.ts,code:web/src/features/workout/workoutProgress.ts,code:web/src/features/workout/WorkoutFeedbackPanel.tsx,code:web/src/features/agent/WorkoutReviewLink.tsx | A:WorkoutCompletionPanel | S:下一练入口只在有训练日回调时出现。重量相同取次数较多的组，个人纪录待处理时有限轮询
-workout-completion.css[FU4S]: F:为即时及历史小结的指标、动作对比和反馈提供窄屏布局 | R:code:web/src/features/workout/WorkoutCompletionPanel.tsx,code:web/src/features/workout/WorkoutFeedbackPanel.tsx | A:.workout-completion,.workout-completion-feedback | S:反馈按钮至少 44 像素高，备注保留换行
+WorkoutCompletionPanel.tsx[EU6S]: F:在即时完成、历史展开和独立页面展示用时、组进度、最重组对比、个人纪录，并提供反馈、复盘和动作趋势入口 | R:code:web/src/features/workout/workoutQueries.ts,code:web/src/features/workout/workoutProgress.ts,code:web/src/features/workout/WorkoutFeedbackPanel.tsx,code:web/src/features/agent/WorkoutReviewLink.tsx,code:web/src/features/progress/exerciseProgressLocation.ts | A:WorkoutCompletionPanel | S:趋势链接使用标准动作ID而非训练动作快照ID。下一练入口只在有训练日回调时出现。重量相同取次数较多的组，个人纪录待处理时有限轮询
+workout-completion.css[FU4S]: F:适配练后小结的指标、动作对比与趋势入口、反馈的窄屏布局 | R:code:web/src/features/workout/WorkoutCompletionPanel.tsx,code:web/src/features/workout/WorkoutFeedbackPanel.tsx | A:.workout-completion,.workout-completion-exercises,.workout-completion-feedback | S:趋势链接和反馈按钮高至少44像素，备注保留换行
 workoutQueries.ts[IB5T]: F:封装开练、历史与场次详情、计划进度、上次正式组及冲突读取，并计算下一练 | R:code:src/main/java/com/fitpilot/workout/controller/WorkoutController.java,code:web/src/api/client.ts | A:startFirstWorkout,workoutHistoryQuery,workoutDetailQuery,workoutPlanProgressQuery,nextPlanDay,workoutConflictQuery | S:历史日期上界含最后一微秒。复盘和独立小结共享按账户与场次隔离的详情缓存，回包核对二者。首练支持幂等重试，下一练到末尾回首日
 quick-set-form.css[FU4T]: F:布局快速记组区的重量步进、次数和 RPE、提交入口、状态与计时控件 | R:code:web/src/features/workout/QuickSetForm.tsx | A:.quick-set,.quick-set-form | S:记组输入、提交和计时操作保留至少 44 像素触控高度
 WorkoutSyncConflictCard.tsx[EU6T]: F:按训练显示服务器状态、结束时间和本机待确认组，提供单场重试与导出 | R:code:web/src/features/workout/workoutQueries.ts,code:web/src/features/workout/workoutRecoveryStore.ts | A:WorkoutSyncConflictCard | S:服务端组按同动作的操作UUID核对。详情不可用时仍显示本机组；时间只取服务端返回值
 workout-sync-conflict.css[FU3T]: F:定义同步冲突卡、组清单与窄屏自动换行的触控操作区样式 | R:code:web/src/features/workout/WorkoutSyncConflictCard.tsx | A:.workout-sync-conflict | S:-
 WorkoutFeedbackPanel.tsx[EU5T]: F:在练后小结展示当前场次反馈，允许补填和修改 | R:code:web/src/features/workout/WorkoutFeedbackForm.tsx,code:src/main/java/com/fitpilot/workout/controller/WorkoutController.java | A:WorkoutFeedbackPanel | S:缓存按账户和场次隔离。仅训练 404 业务码映射空态，保存失败保留输入，成功后用服务端回执更新缓存
 WorkoutHistoryFilters.tsx[EU4T]: F:采集训练历史的状态和日期范围，提供应用与清除操作 | R:code:web/src/features/workout/workoutQueries.ts | A:WorkoutHistoryFilters | S:开始日期晚于结束日期时保留现有结果。清除同时重置输入和已生效条件
-workoutLocation.ts[CU4T]: F:生成场次小结链接，并订阅浏览器地址中的训练关联 | R:code:web/src/components/AppShell.tsx | A:workoutSummaryPath,workoutSummaryHref,useWorkoutIdFromLocation | S:训练ID只收正安全整数，缺失和无效分别返回
+workoutLocation.ts[CU4T]: F:生成场次小结链接并从浏览器地址订阅训练关联 | R:code:web/src/components/usePositiveIdParam.ts | A:workoutSummaryPath,workoutSummaryHref,useWorkoutIdFromLocation | S:-
 
 ===/<repository>/web/src/pages/===
 AuthPage.tsx[EU4S]: F:展示注册和登录表单，提交认证并反馈忙碌和错误状态 | R:code:web/src/auth/AuthContext.tsx,code:web/src/App.tsx | A:AuthPage,keepRequestedPage | S:认证成功默认切回首页，调用方可保留直达地址
@@ -923,7 +924,7 @@ ExercisesPage.tsx[EU4S]: F:搜索动作目录并显示选定动作的文字要�
 NotificationsPage.tsx[EU4T]: F:展示通知列表及未读状态，支持逐项和批量已读 | R:- | A:NotificationsPage | S:-
 PlansPage.tsx[EU5S]: F:展示用户计划，编排预设套用、手动新建、详情、激活及活动计划开练入口 | R:code:web/src/features/plan/PlanBuilder.tsx,code:web/src/features/plan/PlanDetailPanel.tsx,code:web/src/features/plan/PlanPresetPicker.tsx,code:web/src/features/plan/activePlanQuery.ts | A:PlansPage | S:套用只初始化表单，明确保存才创建草稿；保存期间阻止切换构建器或查看详情
 ProfilePage.tsx[EU5M]: F:加载并保存用户资料和训练偏好，记录体测及显示最近数据 | R:- | A:ProfilePage | S:-
-ProgressPage.tsx[EU4S]: F:用图表呈现体重和动作负重、估算最大重量的进步趋势 | R:- | A:ProgressPage | S:-
+ProgressPage.tsx[EU4T]: F:组织进度页，显示力量趋势面板并查询和绘制体重趋势 | R:code:web/src/features/progress/ExerciseProgressPanel.tsx,code:src/main/java/com/fitpilot/analytics/controller/AnalyticsController.java | A:ProgressPage | S:-
 WorkoutsPage.tsx[EU7M]: F:编排开练、动作记组和教学、组编辑、单场冲突处理、反馈、练后小结及历史 | R:code:web/src/features/workout/useWorkoutRecovery.ts,code:web/src/features/workout/QuickSetForm.tsx,code:web/src/features/workout/WorkoutSyncConflictCard.tsx,code:web/src/features/workout/WorkoutCompletionPanel.tsx | A:WorkoutsPage | S:记组本机保存后开始计时，补传不重开。进度含待同步组。反馈绑定训练ID，小结用完成响应。写入使历史和计划进度失效；旧训练冲突独立显示
 WorkoutSummaryPage.tsx[EU5T]: F:按链接直接打开指定完成训练的小结，提供读取失败提示、重试和返回训练页入口 | R:code:web/src/features/workout/workoutLocation.ts,code:web/src/features/workout/workoutQueries.ts,code:web/src/features/workout/WorkoutCompletionPanel.tsx | A:WorkoutSummaryPage | S:仅凭所属场次详情确认已完成后渲染小结，不查询历史分页。无权和不存在共用不可查看提示
 
@@ -969,3 +970,8 @@ server.mjs[EN6T]: F:向 Java 网关提供带鉴权的非流式 Chat Completions 
 
 ===/<repository>/integrations/pi-coach/test/===
 adapter.test.mjs[TA5S]: F:以本地 HTTP 和 Pi SDK 的 Responses 流桩验证协议转换、鉴权和故障边界 | R:code:integrations/pi-coach/src/provider.mjs,code:integrations/pi-coach/src/server.mjs,code:integrations/pi-coach/src/credentials.mjs | A:npm test | S:替身覆盖流中限额、非 JSON 和中断；凭证测试并发写入和注销后设备标识连续性
+
+===/<repository>/web/src/features/progress/===
+ExerciseProgressPanel.tsx[EU5T]: F:选择动作并展示每日最大重量、预估1RM、最近读数及查询状态 | R:code:src/main/java/com/fitpilot/analytics/controller/AnalyticsController.java,code:web/src/components/usePositiveIdParam.ts,code:web/src/features/progress/exerciseProgressLocation.ts | A:ExerciseProgressPanel | S:无地址参数才选目录首项，非法参数不发趋势请求。目录首批外的动作独立补读名称，趋势缓存按账户和动作隔离
+exercise-progress.css[FU3T]: F:适配力量趋势标题、动作选择器和最近读数的窄屏布局 | R:code:web/src/features/progress/ExerciseProgressPanel.tsx | A:.exercise-progress,.exercise-progress-reading | S:选择器保留至少44像素触控高度
+exerciseProgressLocation.ts[CU3T]: F:定义进度页路径并生成指向指定动作的力量趋势链接 | R:- | A:progressPath,exerciseProgressHref | S:-

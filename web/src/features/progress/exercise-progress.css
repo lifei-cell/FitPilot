@@ -1,0 +1,20 @@
+.exercise-progress {
+  min-width: 0;
+}
+
+.exercise-progress .section-title {
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-bottom: 16px;
+}
+
+.exercise-progress select {
+  min-height: 44px;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+
+.exercise-progress-reading {
+  margin: 0 0 8px;
+  font-size: 13px;
+}
