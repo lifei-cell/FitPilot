@@ -24,10 +24,21 @@ public class NotificationRepository {
 
     public List<NotificationView> findByUser(long userId, int limit) {
         return jdbc.query("""
-                SELECT id, type, title, message, is_read, created_at FROM user_notification
-                WHERE user_id=? ORDER BY created_at DESC LIMIT ?
+                SELECT n.id, n.type, n.title, n.message, n.is_read, n.created_at, w.id AS workout_id
+                FROM (
+                    SELECT id, user_id, source_event_id, type, title, message, is_read, created_at
+                    FROM user_notification
+                    WHERE user_id=? ORDER BY created_at DESC LIMIT ?
+                ) n
+                LEFT JOIN outbox_event e ON e.event_id=n.source_event_id AND n.type='PERSONAL_RECORD'
+                    AND e.aggregate_type='PersonalRecord' AND e.event_type='PersonalRecordCreatedEvent'
+                LEFT JOIN personal_record r ON r.user_id=n.user_id AND r.id=CASE
+                    WHEN pg_input_is_valid(e.aggregate_id, 'bigint') THEN e.aggregate_id::bigint END
+                LEFT JOIN workout w ON w.id=r.workout_id AND w.user_id=n.user_id AND w.status='COMPLETED'
+                ORDER BY n.created_at DESC
                 """, (rs, rowNum) -> new NotificationView(rs.getLong(1), rs.getString(2), rs.getString(3),
-                rs.getString(4), rs.getBoolean(5), rs.getTimestamp(6).toLocalDateTime()), userId, limit);
+                rs.getString(4), rs.getBoolean(5), rs.getTimestamp(6).toLocalDateTime(),
+                rs.getObject("workout_id", Long.class)), userId, limit);
     }
 
     public boolean markRead(long userId, long id) {

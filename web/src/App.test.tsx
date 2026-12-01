@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
@@ -48,7 +48,7 @@ describe("App routing", () => {
     await user.click(screen.getAllByRole("link", { name: "动作库" })[0]);
     expect(await screen.findByRole("heading", { name: "动作库" })).toBeInTheDocument();
     expect(screen.getByText("没有找到动作")).toBeInTheDocument();
-    await user.click(screen.getByRole("link", { name: "通知" }));
+    await user.click(within(screen.getByRole("navigation")).getByRole("link", { name: "通知" }));
     expect(await screen.findByRole("heading", { name: "通知" })).toBeInTheDocument();
   });
 });

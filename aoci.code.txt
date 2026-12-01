@@ -520,10 +520,10 @@ SensitiveDataRedactor.java[CS5T]: F:掩盖模型请求文本中的邮箱、Beare
 NotificationController.java[EB5T]: F:提供用户通知列表、未读计数和单项或全部已读操作 | R:code:src/main/java/com/fitpilot/notification/infrastructure/NotificationRepository.java | A:/api/v1/notifications | S:-
 
 ===/<repository>/src/main/java/com/fitpilot/notification/dto/===
-NotificationView.java[CB3T]: F:描述通知内容、未读状态及创建时间的响应记录 | R:- | A:NotificationView | S:-
+NotificationView.java[CB3T]: F:定义通知内容、已读状态、创建时间与可选来源训练标识 | R:- | A:NotificationView,workoutId | S:-
 
 ===/<repository>/src/main/java/com/fitpilot/notification/infrastructure/===
-NotificationRepository.java[PM5T]: F:将 PR 事件转为通知并按 owner 读取和标记已读 | R:- | A:insert,findByUser,markRead,unreadCount,markAllRead | S:相同 source_event_id 的重复插入忽略
+NotificationRepository.java[PM5T]: F:投影个人纪录通知，按账户查询通知与来源训练，并管理已读状态 | R:database://fitpilot/public/user_notification,database://fitpilot/public/outbox_event,database://fitpilot/public/personal_record,database://fitpilot/public/workout | A:insert,findByUser,markRead,unreadCount,markAllRead | S:相同来源事件只插入一次。先限量再以事件标识关联纪录，只有纪录与已完成训练均属通知账户时返回训练ID。来源缺失或无效时保留原通知
 
 ===/<repository>/src/main/java/com/fitpilot/observability/===
 FitPilotMetrics.java[RO5T]: F:集中记录 Agent、工具、模型、检索和 Outbox 的 Micrometer 指标 | R:- | A:agent,tool,llm,rag,outbox | S:-
@@ -709,7 +709,7 @@ token_bucket.lua[KP6T]: F:在 Redis 原子计算补充、扣减、过期并返�
 ===/<repository>/src/test/java/com/fitpilot/===
 FitPilotAgentProductMetricsIT.java[TO5M]: F:以数据库构造用户、建议、执行与结果样本，验收运维响应和 Gauge | R:code:src/main/java/com/fitpilot/agent/product/AgentProductMetricsService.java | A:- | S:-
 FitPilotApiIT.java[TG7L]: F:用真实 PostgreSQL 和 Redis 验证核心接口、鉴权缓存、Agent 确认与复盘、评测、首练和训练恢复 | R:code:src/main/java/com/fitpilot/workout/controller/WorkoutController.java,code:src/main/java/com/fitpilot/workout/application/RecoverableSetService.java,code:src/main/java/com/fitpilot/agent/application/AgentOrchestrator.java | A:firstSessionActivatesAndStartsAtomicallyWithDurableReplay,reviewsOnlyTheSelectedCompletedWorkoutWithoutProposingChanges,completeUserPlanWorkoutPrAndAnalyticsFlow | S:隔离认证限流来源。清 Redis 确认首练和组回执重放。复盘核验所选已完成场次且无待确认动作。反馈覆盖空态、修改和跨账户读取拒绝
-FitPilotEventFlowIT.java[TM6S]: F:用真实 Kafka、Redis 和 PostgreSQL 验证训练完成事件、纪录统计接口和投影幂等 | R:code:src/main/java/com/fitpilot/infrastructure/events/WorkoutCompletedEventHandler.java | A:relaysWorkoutAndProjectsPrAnalyticsAndNotificationsIdempotently | S:接口断言等待真实消费完成后读取 READY 计数，再重投事件核对纪录与通知不重复
+FitPilotEventFlowIT.java[TM6S]: F:用真实 Kafka、Redis 和 PostgreSQL 验证训练完成的异步投影、重放幂等、通知来源及死信 | R:code:src/main/java/com/fitpilot/infrastructure/events/WorkoutCompletedEventHandler.java,code:src/main/java/com/fitpilot/notification/infrastructure/NotificationRepository.java | A:relaysWorkoutAndProjectsPrAnalyticsAndNotificationsIdempotently,retriesPoisonEventThenPersistsAndPublishesDeadLetter | S:等待真实消费再读 READY 数量。重投不重复创建纪录或通知，跨账户及缺失来源的通知均不返回训练ID
 FitPilotLlmFlowIT.java[TA5S]: F:用回环模型桩回归主备切换、规则降级、调用审计和单场复盘的全场证据 | R:code:src/main/java/com/fitpilot/llm/infrastructure/OpenAiCompatibleClient.java,code:src/main/java/com/fitpilot/agent/application/WorkoutReviewService.java | A:primaryFallbackAndRuleFallbackRemainSafeAndAudited,reviewSendsOnlyTheSelectedWorkoutFactsToTheModel | S:每例隔离熔断。复盘验证第十三个动作仍参与全场聚合，已截断明细、热身和私人备注不会污染相应指标或模型上下文，且不调用意图分类
 FitPilotRagFlowIT.java[TA7L]: F:用真实 PostgreSQL 与 Elasticsearch 验证混合检索、向量补算、评测隔离及文档版本恢复 | R:code:src/main/java/com/fitpilot/rag/infrastructure/KnowledgeRepository.java,code:src/main/java/com/fitpilot/rag/infrastructure/ElasticsearchKnowledgeIndex.java,code:src/main/java/com/fitpilot/rag/application/KnowledgeEmbeddingService.java | A:ingestsSearchesReindexesAndDeletesKnowledgeWithCitations | S:清空所选文档的模型向量后验证 BM25 引用仍指向原分块，补算保持文档版本且重复调用不多写。三种范围共享外部标识和类别，验证无类别查询及反馈过滤；指定删除的并发用例先排空后台删除队列
 FitPilotRedisDegradationIT.java[TR5T]: F:在 Redis 连接拒绝时验证 readiness、数据库回源和并发本地限流 | R:code:src/main/java/com/fitpilot/infrastructure/performance/TwoLevelCache.java,code:src/main/java/com/fitpilot/infrastructure/performance/ApiRateLimitInterceptor.java | A:- | S:以真实 PostgreSQL 校验 24 个不同动作的响应与降级头并保持 15 秒批请求上限
@@ -855,7 +855,7 @@ types.ts[CN5M]: F:定义 Web 的分页、计划、会话、训练与组回执、
 AuthContext.tsx[AI6S]: F:提供登录、注册、注销和认证过期的前端上下文 | R:code:web/src/api/client.ts | A:AuthProvider,useAuth | S:过期时按前一用户清 Agent 存储并清查询缓存
 
 ===/<repository>/web/src/components/===
-AppShell.tsx[EU5T]: F:渲染主导航、应用壳与退出入口，并提供站内路径切换链接 | R:code:web/src/auth/AuthContext.tsx,code:web/src/App.tsx | A:AppShell,navigate,AppLink | S:站内切换主动派发历史事件，同路径的查询参数变化也可被订阅。带修饰键的链接点击保留浏览器行为
+AppShell.tsx[EU5T]: F:渲染桌面与移动导航、应用壳及退出入口，并提供站内路径切换链接 | R:code:web/src/auth/AuthContext.tsx,code:web/src/App.tsx | A:AppShell,navigate,AppLink | S:移动底栏含通知入口。站内切换主动派发历史事件，同路径查询参数变化也可被订阅。AppLink 的修饰键点击保留浏览器行为
 Brand.tsx[EU3T]: F:呈现首页品牌链接和可选紧凑图标 | R:- | A:Brand | S:-
 PageParts.tsx[EU3T]: F:复用页面标题、卡片、分区、空态和状态样式组件 | R:- | A:PageHeader,Panel,SectionTitle,Empty,Status | S:-
 usePositiveIdParam.ts[CU4T]: F:订阅地址变化并解析表示资源标识的查询参数 | R:code:web/src/components/AppShell.tsx | A:usePositiveIdParam | S:缺失返回undefined，非法返回null。只接受无前导零的正安全整数
@@ -921,7 +921,7 @@ AuthPage.tsx[EU4S]: F:展示注册和登录表单，提交认证并反馈忙碌�
 CoachPage.tsx[EU7M]: F:管理教练会话、消息、单场复盘、原场次小结链接、草案确认、计划调整和引用反馈 | R:code:web/src/features/agent/workoutReview.ts,code:web/src/features/workout/workoutLocation.ts,code:web/src/features/agent/PendingPlanCard.tsx,code:web/src/features/agent/storage/sessionStorage.ts | A:CoachPage | S:关联不可用时阻止发送，移除后可普通咨询。历史小结按消息中保存的安全整数场次ID生成。恢复待执行动作重新申请确认令牌
 DashboardPage.tsx[EU5M]: F:根据活动训练和计划显示首次开练、继续训练或下一练入口，同时提供手动选择和周训练概览 | R:code:web/src/features/plan/FirstWorkoutPanel.tsx,code:web/src/features/plan/activePlanQuery.ts,code:web/src/features/workout/workoutQueries.ts | A:DashboardPage | S:须确认无活动计划且无活动训练才显示首练，训练不存在只接受 404 与业务码 40001。有效用户开练成功后填充活动训练缓存，下一练按计划内顺序
 ExercisesPage.tsx[EU4S]: F:搜索动作目录并显示选定动作的文字要点与配套媒体 | R:code:web/src/features/exercise/ExerciseMediaPanel.tsx | A:ExercisesPage | S:窄屏选择动作后聚焦并滚动到详情，切换动作以记录 ID 重置媒体组件
-NotificationsPage.tsx[EU4T]: F:展示通知列表及未读状态，支持逐项和批量已读 | R:- | A:NotificationsPage | S:-
+NotificationsPage.tsx[EU4T]: F:展示账号通知、读取与更新状态，提供单条已读、全部已读和来源训练小结入口 | R:code:web/src/features/workout/workoutLocation.ts,code:web/src/features/notification/notification-list.css | A:NotificationsPage | S:缓存按账户隔离。查看来源训练独立于标记已读，缺少有效来源ID时仍展示通知
 PlansPage.tsx[EU5S]: F:展示用户计划，编排预设套用、手动新建、详情、激活及活动计划开练入口 | R:code:web/src/features/plan/PlanBuilder.tsx,code:web/src/features/plan/PlanDetailPanel.tsx,code:web/src/features/plan/PlanPresetPicker.tsx,code:web/src/features/plan/activePlanQuery.ts | A:PlansPage | S:套用只初始化表单，明确保存才创建草稿；保存期间阻止切换构建器或查看详情
 ProfilePage.tsx[EU5M]: F:加载并保存用户资料和训练偏好，记录体测及显示最近数据 | R:- | A:ProfilePage | S:-
 ProgressPage.tsx[EU4T]: F:组织进度页，显示力量趋势面板并查询和绘制体重趋势 | R:code:web/src/features/progress/ExerciseProgressPanel.tsx,code:src/main/java/com/fitpilot/analytics/controller/AnalyticsController.java | A:ProgressPage | S:-
@@ -979,3 +979,6 @@ exerciseProgressLocation.ts[CU3T]: F:定义进度页路径并生成指向指定�
 ExerciseProgressPicker.tsx[EU5T]: F:搜索动作目录、翻阅匹配结果、选择动作并提供读取失败的重试入口 | R:code:web/src/features/exercise/exerciseCatalogQuery.ts,code:web/src/features/progress/ExerciseProgressPanel.tsx | A:ExerciseProgressPicker,progressExercisePageSize | S:关键词变化回第一页，过渡中隐藏旧页候选。当前动作在匹配页之外时仍保留为选项，只在明确选择后通知上层
 ExerciseStrengthTrend.tsx[EU5T]: F:按近30天、近90天或全部显示每日最大重量、预估1RM和范围内首尾变化 | R:code:web/src/features/progress/ExerciseProgressPanel.tsx,code:src/main/java/com/fitpilot/analytics/infrastructure/AnalyticsMapper.java | A:ExerciseStrengthTrend,StrengthProgressPoint,StrengthTrendRange | S:近期按本地日历且包含当天。只在不同有效训练日间比差，任一端缺值则该项暂无数据，缺失重量和零重量不同
 ExercisePersonalRecords.tsx[EU5T]: F:展示动作的分类型历史最佳成绩、达成日期和来源训练小结入口 | R:code:src/main/java/com/fitpilot/pr/controller/PersonalRecordController.java,code:web/src/features/workout/workoutLocation.ts | A:ExercisePersonalRecords | S:查询按账户和动作隔离，重进页面重新读取。最大训练量是单组负重乘次数，预估纪录取独立字段。只有有效的正整数来源训练ID才生成链接
+
+===/<repository>/web/src/features/notification/===
+notification-list.css[FU3T]: F:布局通知列表、类型图标以及可换行的来源和已读操作 | R:code:web/src/pages/NotificationsPage.tsx | A:.notification-list,.notification-actions | S:通知操作保留44像素触控高度

@@ -65,8 +65,9 @@ describe("secondary product pages", () => {
     const user = userEvent.setup();
     renderWithQueryClient(<NotificationsPage />);
 
-    await user.click(await screen.findByRole("button", { name: /新的个人纪录/ }));
-    await waitFor(() => expect(screen.getByRole("button", { name: /新的个人纪录/ })).toHaveClass("read"));
+    await user.click(await screen.findByRole("button", { name: "标记已读" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "标记已读" })).not.toBeInTheDocument());
+    expect(screen.queryByRole("link", { name: "查看来源训练" })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "全部已读" }));
     await waitFor(() => expect(readAll).toBe(true));
   });

@@ -66,7 +66,7 @@ export function AppShell({ children }: PropsWithChildren) {
       </aside>
       <div className="mobile-nav">
         <Brand compact />
-        {nav.slice(0, 6).map(([path, label, Icon]) => (
+        {nav.filter(([path]) => path !== "/profile").map(([path, label, Icon]) => (
           <a
             key={path}
             aria-label={label}

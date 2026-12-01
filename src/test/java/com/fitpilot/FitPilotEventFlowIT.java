@@ -108,8 +108,10 @@ class FitPilotEventFlowIT {
 
         JsonNode overview = call(get("/api/v1/analytics/overview").header("Authorization", bearer(token)), 200);
         assertThat(overview.path("data").path("trainingVolume").decimalValue()).isEqualByComparingTo("400.00");
-        JsonNode notifications = call(get("/api/v1/notifications").header("Authorization", bearer(token)), 200);
-        assertThat(notifications.path("data")).hasSize(4);
+        JsonNode notifications = call(get("/api/v1/notifications").header("Authorization", bearer(token)), 200)
+                .path("data");
+        assertThat(notifications).hasSize(4).allSatisfy(item ->
+                assertThat(item.path("workoutId").asLong()).isEqualTo(workoutId));
 
         String workoutEvent = jdbc.queryForObject("""
                 SELECT payload::text FROM outbox_event
@@ -123,6 +125,20 @@ class FitPilotEventFlowIT {
         recordHandler.notifyUser(recordEvent);
         assertThat(count("SELECT COUNT(*) FROM personal_record WHERE workout_id=" + workoutId)).isEqualTo(4);
         assertThat(count("SELECT COUNT(*) FROM user_notification")).isEqualTo(4);
+
+        String otherToken = registerAndLogin("other_event_user");
+        long otherUser = jdbc.queryForObject("SELECT id FROM users WHERE username='other_event_user'", Long.class);
+        assertThat(call(get("/api/v1/notifications").header("Authorization", bearer(otherToken)), 200)
+                .path("data")).isEmpty();
+        jdbc.update("UPDATE user_notification SET user_id=? WHERE id=?", otherUser, notifications.get(0).path("id").asLong());
+        jdbc.update("""
+                INSERT INTO user_notification(user_id, source_event_id, type, title, message)
+                VALUES (?, ?, 'PERSONAL_RECORD', 'Historical record', 'Missing source event')
+                """, otherUser, UUID.randomUUID());
+        JsonNode unlinked = call(get("/api/v1/notifications").header("Authorization", bearer(otherToken)), 200)
+                .path("data");
+        assertThat(unlinked).hasSize(2).allSatisfy(item ->
+                assertThat(item.hasNonNull("workoutId")).isFalse());
     }
 
     @Test
