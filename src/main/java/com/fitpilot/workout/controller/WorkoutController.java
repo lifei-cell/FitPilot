@@ -89,6 +89,12 @@ public class WorkoutController {
         return ApiResponse.success(service.addExercise(CurrentUser.id(auth), workoutId, request));
     }
 
+    @PutMapping("/{workoutId}/exercises/by-catalog/{exerciseId}")
+    ApiResponse<Long> ensureExercise(@PathVariable @Positive long workoutId,
+                                     @PathVariable @Positive long exerciseId, Authentication auth) {
+        return ApiResponse.success(service.ensureExercise(CurrentUser.id(auth), workoutId, exerciseId));
+    }
+
     @PostMapping("/{workoutId}/exercises/{workoutExerciseId}/sets")
     @ResponseStatus(HttpStatus.CREATED)
     ApiResponse<WorkoutDtos.SetView> addSet(@PathVariable long workoutId, @PathVariable long workoutExerciseId,

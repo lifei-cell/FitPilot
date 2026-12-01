@@ -1,6 +1,6 @@
 import { Dumbbell, Trash2, X } from "lucide-react";
 import type { Exercise } from "../../api/types";
-import { ExerciseSearchPicker } from "./ExerciseSearchPicker";
+import { ExerciseSearchPicker } from "../exercise/ExerciseSearchPicker";
 import type { DraftDay, DraftExercise } from "./planBuilderModel";
 
 type Props = {

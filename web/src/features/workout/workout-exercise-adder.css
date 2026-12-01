@@ -1,0 +1,21 @@
+.workout-exercise-adder {
+  padding: 12px 0;
+}
+
+.workout-exercise-adder-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.workout-exercise-adder .secondary-button {
+  min-height: 44px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.workout-exercise-adder p[role="status"] {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}

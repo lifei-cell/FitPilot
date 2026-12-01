@@ -84,8 +84,8 @@ class WorkoutConcurrencyIT {
     }
 
     @ParameterizedTest
-    @CsvSource({"COMPLETED,exercise", "COMPLETED,add", "COMPLETED,update", "COMPLETED,delete",
-            "CANCELLED,exercise", "CANCELLED,add", "CANCELLED,update", "CANCELLED,delete"})
+    @CsvSource({"COMPLETED,exercise", "COMPLETED,ensure", "COMPLETED,add", "COMPLETED,update", "COMPLETED,delete",
+            "CANCELLED,exercise", "CANCELLED,ensure", "CANCELLED,add", "CANCELLED,update", "CANCELLED,delete"})
     void queuedWriteRechecksTerminalState(String terminal, String operation) throws Exception {
         var before = workouts.get(userId, workoutId).exercises();
         Throwable failure = afterLocked(() -> finish(terminal), () -> catchThrowable(() -> mutate(operation)));
@@ -106,6 +106,20 @@ class WorkoutConcurrencyIT {
         assertThat(second.sequence()).isEqualTo(3);
         assertThat(workouts.get(userId, workoutId).exercises()).extracting(WorkoutDtos.ExerciseView::sequence)
                 .containsExactly(1, 2, 3);
+    }
+
+    @Test
+    void ensuringTheSameCatalogExerciseConcurrentlyReturnsOneSnapshot() throws Exception {
+        assertThat(workouts.ensureExercise(userId, workoutId, 1L)).isEqualTo(exerciseId);
+        var sameId = afterLocked(() -> workouts.ensureExercise(userId, workoutId, 2L),
+                () -> workouts.ensureExercise(userId, workoutId, 2L));
+        assertThat(workouts.get(userId, workoutId).exercises()).satisfiesExactly(
+                first -> assertThat(first.id()).isEqualTo(exerciseId),
+                added -> {
+                    assertThat(added.id()).isEqualTo(sameId);
+                    assertThat(added.exerciseId()).isEqualTo(2L);
+                    assertThat(added.targetSets()).isNull();
+                });
     }
 
     @ParameterizedTest
@@ -170,6 +184,7 @@ class WorkoutConcurrencyIT {
     private void mutate(String operation) {
         switch (operation) {
             case "exercise" -> workouts.addExercise(userId, workoutId, new WorkoutDtos.AddExerciseRequest(1L, null));
+            case "ensure" -> workouts.ensureExercise(userId, workoutId, 1L);
             case "add" -> recoverable.add(userId, workoutId, exerciseId, SET, UUID.randomUUID());
             case "update" -> workouts.updateSet(userId, workoutId, setId,
                     new WorkoutDtos.SetRequest(new BigDecimal("60"), 10, null, null, false, false));

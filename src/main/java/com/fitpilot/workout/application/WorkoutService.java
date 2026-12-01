@@ -209,17 +209,28 @@ public class WorkoutService {
     @Transactional
     public WorkoutDtos.ExerciseView addExercise(long userId, long workoutId, WorkoutDtos.AddExerciseRequest request) {
         ensureInProgress(lockedOwned(userId, workoutId));
-        ExerciseView source = exercises.findActive(request.exerciseId())
+        return exerciseView(appendExercise(workoutId, request.exerciseId(), request.notes()), List.of());
+    }
+
+    @Transactional
+    public long ensureExercise(long userId, long workoutId, long exerciseId) {
+        ensureInProgress(lockedOwned(userId, workoutId));
+        return repository.findFirstByCatalogExercise(workoutId, exerciseId)
+                .orElseGet(() -> appendExercise(workoutId, exerciseId, null)).id;
+    }
+
+    private WorkoutExercise appendExercise(long workoutId, long exerciseId, String notes) {
+        ExerciseView source = exercises.findActive(exerciseId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.EXERCISE_NOT_FOUND, "exercise not found", HttpStatus.NOT_FOUND));
         WorkoutExercise snapshot = new WorkoutExercise();
         snapshot.workoutId = workoutId;
         snapshot.exerciseId = source.id();
         snapshot.exerciseName = source.name();
         snapshot.sequence = repository.nextExerciseSequence(workoutId);
-        snapshot.notes = request.notes();
+        snapshot.notes = notes;
         snapshot.createdAt = LocalDateTime.now();
         repository.insert(snapshot);
-        return exerciseView(snapshot, List.of());
+        return snapshot;
     }
 
     @Transactional

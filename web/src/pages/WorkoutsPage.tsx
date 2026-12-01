@@ -18,6 +18,7 @@ import {
 import { useWorkoutRecovery } from "../features/workout/useWorkoutRecovery";
 import { exportRecovery } from "../features/workout/workoutRecoveryStore";
 import { QuickSetForm } from "../features/workout/QuickSetForm";
+import { WorkoutExerciseAdder } from "../features/workout/WorkoutExerciseAdder";
 import { WorkoutExerciseGuide } from "../features/workout/WorkoutExerciseGuide";
 import { WorkoutHistoryPanel } from "../features/workout/WorkoutHistoryPanel";
 import { WorkoutSyncConflictCard } from "../features/workout/WorkoutSyncConflictCard";
@@ -181,7 +182,10 @@ export function WorkoutsPage() {
           {feedbackWorkoutId === workout.id ? <WorkoutFeedbackForm key={feedbackWorkoutId}
             busy={finish.isPending || recording || !recovery.canFinish}
             onSubmit={(feedback) => finish.mutate({ id: feedbackWorkoutId, action: "complete", feedback })}
-            onSkip={() => finish.mutate({ id: feedbackWorkoutId, action: "complete" })} /> : null}
+            onSkip={() => finish.mutate({ id: feedbackWorkoutId, action: "complete" })} /> : (
+              <WorkoutExerciseAdder key={workout.id} workout={workout} online={recovery.online}
+                reloadWorkout={async () => (await active.refetch({ throwOnError: true })).data} />
+            )}
           <div className="exercise-stack">
             {items.map(({ exercise, completed, target }, index) => (
               <article className="exercise-live" key={exercise.id}>
@@ -195,12 +199,12 @@ export function WorkoutsPage() {
                     </h3>
                     <span>正式组 {completed}{target > 0 ? ` / ${target}` : ""} 组</span>
                   </div>
-                  <p>
+                  {target > 0 && <p>
                     目标 {exercise.targetSets ?? "—"} 组 ×{" "}
                     {exercise.targetRepsMin ?? "—"}–
                     {exercise.targetRepsMax ?? "—"} 次 · RPE{" "}
                     {exercise.targetRpe ?? "—"}
-                  </p>
+                  </p>}
                   <QuickSetForm workoutId={workout.id} exercise={exercise}
                     busy={recording || finish.isPending || updateSet.isPending || deleteSet.isPending}
                     restTimer={rest?.workoutId === workout.id && rest.exerciseId === exercise.id && (

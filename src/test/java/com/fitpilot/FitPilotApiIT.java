@@ -178,6 +178,14 @@ class FitPilotApiIT {
         JsonNode workout = json.readTree(firstWorkout.getResponse().getContentAsByteArray());
         long workoutId = workout.path("data").path("id").asLong();
         long workoutExerciseId = workout.path("data").path("exercises").get(0).path("id").asLong();
+        String addFromCatalog = "/api/v1/workouts/{workoutId}/exercises/by-catalog/{exerciseId}";
+        long addedExercise = call(put(addFromCatalog, workoutId, 3L).header("Authorization", bearer(token)), 200)
+                .path("data").asLong();
+        assertThat(addedExercise).isPositive().isNotEqualTo(workoutExerciseId);
+        mvc.perform(put(addFromCatalog, workoutId, 3L).header("Authorization", bearer(token)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data").value(addedExercise));
+        mvc.perform(put(addFromCatalog, workoutId, Long.MAX_VALUE).header("Authorization", bearer(token)))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value(20001));
         mvc.perform(get("/api/v1/workouts/plan-progress").param("trainingPlanId", Long.toString(planId))
                         .header("Authorization", bearer(token)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.lastCompletedDayId").doesNotExist());
@@ -198,6 +206,11 @@ class FitPilotApiIT {
         JsonNode completed = call(post("/api/v1/workouts/{id}/complete", workoutId)
                 .header("Authorization", bearer(token)), 200);
         assertThat(completed.path("data").path("workout").path("status").asText()).isEqualTo("COMPLETED");
+        var completedExercises = completed.path("data").path("workout").path("exercises");
+        assertThat(completedExercises).hasSize(3);
+        assertThat(completedExercises.get(2).path("id").asLong()).isEqualTo(addedExercise);
+        mvc.perform(put(addFromCatalog, workoutId, 3L).header("Authorization", bearer(token)))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value(40002));
         assertThat(completed.path("data").path("newPersonalRecords").asInt()).isZero();
         mvc.perform(get("/api/v1/workouts/plan-progress").param("trainingPlanId", Long.toString(planId))
                         .header("Authorization", bearer(token)))
@@ -240,6 +253,8 @@ class FitPilotApiIT {
 
         register("other_user");
         String otherToken = login("other_user");
+        mvc.perform(put(addFromCatalog, workoutId, 3L).header("Authorization", bearer(otherToken)))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value(40001));
         mvc.perform(get("/api/v1/workouts/{id}", workoutId).header("Authorization", bearer(otherToken)))
                 .andExpect(status().isNotFound());
         mvc.perform(get("/api/v1/workouts/{id}/personal-record-summary", workoutId).header("Authorization", bearer(otherToken)))

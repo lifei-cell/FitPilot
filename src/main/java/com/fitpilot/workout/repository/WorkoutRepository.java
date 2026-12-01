@@ -76,6 +76,10 @@ public class WorkoutRepository {
         return Optional.ofNullable(exercises.selectOne(new QueryWrapper<WorkoutExercise>()
                 .eq("id", exerciseId).eq("workout_id", workoutId)));
     }
+    public Optional<WorkoutExercise> findFirstByCatalogExercise(long workoutId, long exerciseId) {
+        return Optional.ofNullable(exercises.selectOne(new QueryWrapper<WorkoutExercise>()
+                .eq("workout_id", workoutId).eq("exercise_id", exerciseId).orderByAsc("sequence").last("LIMIT 1")));
+    }
     public Optional<WorkoutSet> findSet(long workoutExerciseId, long setId) {
         return Optional.ofNullable(sets.selectOne(new QueryWrapper<WorkoutSet>()
                 .eq("id", setId).eq("workout_exercise_id", workoutExerciseId)));

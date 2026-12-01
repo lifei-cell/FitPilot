@@ -20,8 +20,7 @@
 .plan-day-editor > textarea,
 .plan-day-editor header input,
 .plan-exercise-fields input,
-.plan-exercise-notes,
-.exercise-picker-search input {
+.plan-exercise-notes {
   width: 100%;
   border: 1px solid #303633;
   background: #0d1110;
@@ -33,8 +32,7 @@
 .plan-builder-meta select:focus,
 .plan-builder-meta textarea:focus,
 .plan-day-editor input:focus,
-.plan-day-editor textarea:focus,
-.exercise-picker-search:focus-within {
+.plan-day-editor textarea:focus {
   border-color: var(--lime);
 }
 .plan-description-field {
@@ -138,60 +136,6 @@
   color: #78837d;
   font-size: 11px;
   text-align: center;
-}
-.exercise-picker {
-  margin-top: 13px;
-}
-.exercise-picker-search {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: center;
-  gap: 7px;
-  border: 1px solid #303633;
-  padding-left: 10px;
-  color: #75817a;
-}
-.exercise-picker-search input {
-  border: 0;
-}
-.exercise-picker-results {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
-  gap: 6px;
-  max-height: 190px;
-  margin-top: 8px;
-  overflow: auto;
-}
-.exercise-picker-results > button {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  border: 1px solid #2b332f;
-  background: #141a16;
-  color: #fff;
-  padding: 10px;
-  text-align: left;
-  cursor: pointer;
-}
-.exercise-picker-results > button:hover:not(:disabled) {
-  border-color: var(--lime);
-}
-.exercise-picker-results > button:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-.exercise-picker-results span {
-  display: grid;
-  gap: 3px;
-}
-.exercise-picker-results strong {
-  font-size: 11px;
-}
-.exercise-picker-results small,
-.exercise-picker-results p {
-  color: #79847e;
-  font-size: 9px;
 }
 .plan-add-day {
   justify-self: start;

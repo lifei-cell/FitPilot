@@ -12,18 +12,18 @@ export function workoutExerciseHeadingId(id: number) {
   return `workout-exercise-${id}`;
 }
 
+export function locateWorkoutExercise(id: number) {
+  const heading = document.getElementById(workoutExerciseHeadingId(id));
+  heading?.focus({ preventScroll: true });
+  heading?.scrollIntoView({ block: "start" });
+}
+
 export function WorkoutProgressSummary({
   plannedSets,
   completedPlannedSets,
   nextExercise,
 }: Props) {
   if (plannedSets === 0) return null;
-
-  function locateExercise(id: number) {
-    const heading = document.getElementById(workoutExerciseHeadingId(id));
-    heading?.focus({ preventScroll: true });
-    heading?.scrollIntoView({ block: "start" });
-  }
 
   return (
     <div className="workout-progress-summary">
@@ -35,7 +35,7 @@ export function WorkoutProgressSummary({
         <button
           type="button"
           className="secondary-button"
-          onClick={() => locateExercise(nextExercise.id)}
+          onClick={() => locateWorkoutExercise(nextExercise.id)}
         >
           <ArrowDown size={15} aria-hidden="true" />
           定位待练动作：{nextExercise.exerciseName}

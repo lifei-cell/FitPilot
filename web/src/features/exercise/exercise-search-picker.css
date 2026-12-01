@@ -1,0 +1,74 @@
+.exercise-picker {
+  margin-top: 13px;
+}
+
+.exercise-picker-search {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 7px;
+  border: 1px solid #303633;
+  padding-left: 10px;
+  color: #75817a;
+}
+
+.exercise-picker-search:focus-within {
+  border-color: var(--lime);
+}
+
+.exercise-picker-search input {
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  background: #0d1110;
+  color: #fff;
+  padding: 10px;
+  outline: 0;
+}
+
+.exercise-picker-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 185px), 1fr));
+  gap: 6px;
+  max-height: 190px;
+  margin-top: 8px;
+  overflow: auto;
+}
+
+.exercise-picker-results > button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  border: 1px solid #2b332f;
+  background: #141a16;
+  color: #fff;
+  padding: 10px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.exercise-picker-results > button:hover:not(:disabled) {
+  border-color: var(--lime);
+}
+
+.exercise-picker-results > button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.exercise-picker-results span {
+  display: grid;
+  gap: 3px;
+}
+
+.exercise-picker-results strong {
+  font-size: 13px;
+}
+
+.exercise-picker-results small,
+.exercise-picker-results p:not(.form-error) {
+  color: #a6afa9;
+  font-size: 12px;
+}
