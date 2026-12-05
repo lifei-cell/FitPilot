@@ -4,7 +4,9 @@ import com.fitpilot.common.exception.BusinessException;
 import com.fitpilot.common.exception.ErrorCode;
 import com.fitpilot.rag.domain.KnowledgeModels.DocumentVersion;
 import com.fitpilot.rag.domain.RagCorpus;
+import com.fitpilot.rag.dto.RagDtos.BatchEmbeddingView;
 import com.fitpilot.rag.dto.RagDtos.DocumentEmbeddingView;
+import com.fitpilot.rag.dto.RagDtos.EmbeddingFailure;
 import com.fitpilot.rag.embedding.EmbeddingProvider;
 import com.fitpilot.rag.infrastructure.KnowledgeEmbeddingRepository;
 import com.fitpilot.rag.infrastructure.KnowledgeEmbeddingRepository.ChunkVector;
@@ -13,6 +15,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -44,6 +47,28 @@ public class KnowledgeEmbeddingService {
         int inserted = vectors.storeIfCurrent(version, spaceKey, RagCorpus.LIVE, pending).orElseThrow(() ->
                 new BusinessException(ErrorCode.CONCURRENT_MODIFICATION, "knowledge document changed during embedding", HttpStatus.CONFLICT));
         return new DocumentEmbeddingView(id, version.version(), spaceKey, inserted);
+    }
+
+    /** Refills the current model space for a bounded batch of active documents. */
+    public BatchEmbeddingView refreshAll(int limit) {
+        String spaceKey = provider.spaceKey();
+        List<DocumentVersion> pending = documents.documentsMissingEmbeddings(spaceKey, RagCorpus.LIVE, limit);
+        int processed = 0;
+        int written = 0;
+        List<EmbeddingFailure> failures = new ArrayList<>();
+        for (DocumentVersion document : pending) {
+            try {
+                DocumentEmbeddingView result = refresh(document.id());
+                processed++;
+                written += result.writtenChunks();
+            } catch (RuntimeException failure) {
+                failures.add(new EmbeddingFailure(document.id(),
+                        failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage()));
+            }
+        }
+        long remaining = documents.countDocumentsMissingEmbeddings(spaceKey, RagCorpus.LIVE);
+        return new BatchEmbeddingView(spaceKey, limit, processed, written, failures.size(), remaining,
+                List.copyOf(failures));
     }
 
     static String chunkText(String title, String heading, String content) {

@@ -53,6 +53,12 @@ public class RagOperationsController {
         return ApiResponse.success(service.reindex(id));
     }
 
+    @PostMapping("/reembed")
+    ApiResponse<RagDtos.BatchEmbeddingView> reembedAll(
+            @RequestParam(defaultValue = "10") @Min(1) @Max(50) int limit) {
+        return ApiResponse.success(embeddings.refreshAll(limit));
+    }
+
     @PostMapping("/{id}/reembed")
     ApiResponse<RagDtos.DocumentEmbeddingView> reembed(@PathVariable UUID id) {
         return ApiResponse.success(embeddings.refresh(id));
