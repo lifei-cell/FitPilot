@@ -1,8 +1,8 @@
 #AOCI-ROOT-MANIFEST: 1
 #Format-Version: cognition-volumes/v1
 #Locale: zh-CN
-#Project: FitPilot
-#Global-Invariants: -
+#Project: FitPilot 是模块化单体的力量训练与 AI 教练系统，提供计划、离线训练记录、个人纪录、RAG 检索和可降级 Agent，并包含 Web、Linux 运维交付脚本及证据化验证。
+#Global-Invariants: 业务写入以用户所有权、数据库事实与幂等回执为准；AI 未确认动作不得写入。发布只接受不可变镜像，前滚失败保持旧后端停机；证据绑定源码、环境和哈希，密钥不得进入日志或报告。
 #Volume: id=meta kind=meta path=aoci.meta.txt format=meta-v1 depends=- state=enabled
 #Volume: id=code kind=code path=aoci.code.txt format=object-fras-v2 depends=meta state=enabled
 #Volume: id=database kind=database path=aoci.database.txt format=table-fras-v2 depends=meta state=enabled
