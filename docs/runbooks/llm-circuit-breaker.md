@@ -14,6 +14,6 @@
 
 故障演练命令：
 
-```powershell
-./scripts/operations/invoke-failure-drills.ps1 -OperationsToken $env:OPERATIONS_TOKEN -IncludeLlm
+```bash
+./scripts/operations/invoke-failure-drills.sh --operations-token "$OPERATIONS_TOKEN" --include-llm
 ```

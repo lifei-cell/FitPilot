@@ -23,7 +23,7 @@ export const options = {
 };
 
 export function setup() {
-  const baseUrl = __ENV.BASE_URL || 'http://host.docker.internal:8080';
+  const baseUrl = __ENV.BASE_URL || 'http://127.0.0.1:8080';
   const warmup = http.get(`${baseUrl}/api/v1/exercises/1`);
   check(warmup, { 'warmup status is 200': (response) => response.status === 200 });
   return { baseUrl };

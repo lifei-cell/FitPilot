@@ -13,12 +13,12 @@ PostgreSQL 是业务与审计真相源；Redis 可重建，Kafka/Elasticsearch �
 
 门禁要求源库与恢复库 URL 不同，URL 只写入临时 `fitpilot-delivery-drill` Secret，不进入参数日志。恢复 Job 使用 `pg_dump` custom format 和 `pg_restore --exit-on-error`，对关键表行数、Flyway rank 和备份 SHA-256 做强校验；任何一项不一致即失败，绝不覆盖源库。
 
-```powershell
-.\scripts\delivery\prepare-database-drill.ps1 `
-  -KubeContext fitpilot-production `
-  -SourceDatabaseUrl $env:DELIVERY_SOURCE_DATABASE_URL `
-  -RestoreDatabaseUrl $env:DELIVERY_RESTORE_DATABASE_URL
-.\scripts\delivery\run-backup-restore-drill.ps1 -KubeContext fitpilot-production
+```bash
+./scripts/delivery/prepare-database-drill.sh \
+  --kube-context fitpilot-production \
+  --source-database-url "$DELIVERY_SOURCE_DATABASE_URL" \
+  --restore-database-url "$DELIVERY_RESTORE_DATABASE_URL"
+./scripts/delivery/run-backup-restore-drill.sh --kube-context fitpilot-production
 ```
 
 ## 恢复

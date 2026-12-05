@@ -4,9 +4,9 @@
 
 仅在隔离环境执行。使用与 Compose 中一致的 Operations Token，确保 Docker 服务健康，确认没有真实用户流量。
 
-```powershell
+```bash
 docker compose --env-file .env.example up -d --wait
-./scripts/operations/invoke-failure-drills.ps1 -OperationsToken change-me-operations-token -IncludeLlm
+./scripts/operations/invoke-failure-drills.sh --operations-token change-me-operations-token --include-llm
 ```
 
 脚本按顺序验证：Redis 中断时 Readiness 保持 `UP`，并在 15 秒预算内完成 50 次 PostgreSQL 回源；Kafka 中断时业务提交与 outbox 补发；Elasticsearch 中断时 `VECTOR_ONLY` 检索；主 LLM 中断时备用模型接管；双 LLM 中断时 `RULE_WORKFLOW` 接管。每个基础设施服务都在 `finally` 中恢复。

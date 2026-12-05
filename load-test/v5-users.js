@@ -23,7 +23,7 @@ export function setupEnvironment(maxVUs) {
   if (!Number.isSafeInteger(maxVUs) || maxVUs < 1) {
     fail('MAX_VUS must be a positive integer');
   }
-  const baseUrl = __ENV.BASE_URL || 'http://host.docker.internal:8080';
+  const baseUrl = __ENV.BASE_URL || 'http://127.0.0.1:8080';
   const runId = `${Date.now()}${Math.floor(Math.random() * 100000)}`;
   const users = [];
   for (let index = 0; index < maxVUs; index++) {

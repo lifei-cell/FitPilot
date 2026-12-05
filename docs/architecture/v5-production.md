@@ -67,11 +67,11 @@ Kustomize production overlay 使用外部 PostgreSQL、Redis、Kafka 和 Elastic
 
 ## 6. 验证入口
 
-```powershell
+```bash
 mvn verify
 docker compose --env-file .env.example up -d --build --wait
-./load-test/run-v5.ps1 -Scenario all
-./scripts/operations/invoke-failure-drills.ps1 -OperationsToken $env:OPERATIONS_TOKEN -IncludeLlm
+./load-test/run-v5.sh --scenario all
+./scripts/operations/invoke-failure-drills.sh --operations-token "$OPERATIONS_TOKEN" --include-llm
 kubectl kustomize deploy/k8s/overlays/production
 kubectl kustomize deploy/k8s/overlays/production-migration
 ```

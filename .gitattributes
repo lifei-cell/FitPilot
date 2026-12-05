@@ -1,3 +1,6 @@
+# Linux entry points must retain LF even when checked out from Windows/WSL.
+*.sh text eol=lf
+
 # Preserve raw experiment evidence bytes so recorded SHA-256 survives checkout line-ending settings.
 docs/performance/evidence/**/*.json -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 
