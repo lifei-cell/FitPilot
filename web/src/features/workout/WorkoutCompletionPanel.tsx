@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { api } from "../../api/client";
 import type { Workout, WorkoutExercise, WorkoutPersonalRecordSummary, WorkoutSet } from "../../api/types";
 import { AppLink, navigate } from "../../components/AppShell";
@@ -17,6 +17,8 @@ export function WorkoutCompletionPanel({ workout, onChooseDay, standalone = fals
   standalone?: boolean;
 }) {
   const title = useRef<HTMLHeadingElement>(null);
+  const copyTextId = useId();
+  const [copyStatus, setCopyStatus] = useState<"idle" | "copying" | "copied" | "manual">("idle");
   const Heading = onChooseDay || standalone ? "h2" : "h3";
   const DetailHeading = onChooseDay || standalone ? "h3" : "h4";
   const { items, plannedSets, completedPlannedSets } = workoutProgress(workout.exercises);
@@ -27,6 +29,16 @@ export function WorkoutCompletionPanel({ workout, onChooseDay, standalone = fals
   });
 
   useEffect(() => { title.current?.focus(); }, []);
+
+  async function copySummary() {
+    setCopyStatus("copying");
+    try {
+      await navigator.clipboard.writeText(formatShareText(workout, completedSets));
+      setCopyStatus("copied");
+    } catch {
+      setCopyStatus("manual");
+    }
+  }
 
   return (
     <Panel className="workout-completion">
@@ -59,9 +71,38 @@ export function WorkoutCompletionPanel({ workout, onChooseDay, standalone = fals
           <button className="secondary-button" onClick={onChooseDay}>选择训练日</button>
         </>}
         <WorkoutReviewLink workoutId={workout.id} />
+        <button type="button" className="secondary-button" disabled={copyStatus === "copying"}
+          onClick={() => void copySummary()}>复制练后小结</button>
       </div>
+      {copyStatus === "copied" && <span role="status">已复制练后小结。</span>}
+      {copyStatus === "manual" && (
+        <div className="workout-completion-copy">
+          <label htmlFor={copyTextId}>无法自动复制，请手动复制以下小结。</label>
+          <textarea id={copyTextId} readOnly rows={5} value={formatShareText(workout, completedSets)}
+            onFocus={(event) => event.currentTarget.select()} />
+        </div>
+      )}
     </Panel>
   );
+}
+
+function formatShareText(workout: Workout, completedSets: number) {
+  const lines = [workout.name];
+  const date = new Date(workout.startedAt);
+  if (Number.isFinite(date.getTime())) lines.push(date.toLocaleDateString("zh-CN"));
+  if (workout.durationSeconds != null) lines.push(`训练用时 ${formatDuration(workout.durationSeconds)}`);
+  lines.push(`已完成正式组 ${completedSets} 组`);
+
+  for (const exercise of workout.exercises) {
+    const sets = exercise.sets.filter(isCompletedWorkingSet);
+    if (!sets.length) continue;
+    lines.push("", exercise.exerciseName);
+    for (const set of sets) {
+      const record = Number.isFinite(set.weightKg) ? formatSet(set) : `重量未记录 × ${set.reps} 次`;
+      lines.push(`第 ${set.setNumber} 组 · ${record}`);
+    }
+  }
+  return lines.join("\n");
 }
 
 function PersonalRecordResult({ workoutId }: { workoutId: number }) {

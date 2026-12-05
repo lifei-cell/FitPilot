@@ -261,6 +261,9 @@ describe("WorkoutsPage", () => {
     expect(screen.getByText("计划内 1 / 4 组")).toBeInTheDocument();
     expect(screen.getByText("本次 80 kg × 5 次")).toBeInTheDocument();
     expect(await screen.findByText("上次 75 kg × 6 次")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "复制练后小结" }));
+    expect(await screen.findByText("已复制练后小结。")).toBeInTheDocument();
+    expect(await navigator.clipboard.readText()).toContain("杠铃卧推\n第 1 组 · 80 kg × 5 次");
     expect(screen.getByText("统计中")).toBeInTheDocument();
     expect(screen.queryByText("0 项")).not.toBeInTheDocument();
     recordsReady = true;

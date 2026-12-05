@@ -71,6 +71,27 @@
   flex-wrap: wrap;
 }
 
+.workout-completion-actions button {
+  min-height: 44px;
+}
+
+.workout-completion-copy {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.workout-completion-copy textarea {
+  width: 100%;
+  resize: vertical;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #0f1312;
+  color: inherit;
+  font: inherit;
+  padding: 10px 12px;
+}
+
 .workout-completion-feedback {
   display: grid;
   justify-items: start;
