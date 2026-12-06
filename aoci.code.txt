@@ -97,8 +97,8 @@ promtail.yml[OO4T]: F:采集应用 JSON 日志并推送 Loki，保留可检索�
 tempo.yml[OO4T]: F:配置 Tempo OTLP 接收与本地追踪/WAL 存储及 720 小时保留 | R:code:deploy/monitoring/otel/collector.yml | A:3200 | S:-
 
 ===/<repository>/docs/===
-README.md[SG3T]: F:索引架构、交付、性能、运维与测试文档并说明历史证据的引用规则 | R:code:docs/project-structure.md,code:scripts/README.md | A:- | S:-
-project-structure.md[SG4T]: F:定义 Maven 后端、独立 Web、模块边界、脚本与证据布局 | R:code:docs/README.md,code:scripts/README.md | A:- | S:-
+README.md[SG3T]: F:按用途索引架构、运维、验收、实验、规划与面试材料，说明历史证据引用规则 | R:code:docs/project-structure.md,code:scripts/README.md | A:- | S:-
+project-structure.md[SG4T]: F:说明后端、Web、教练集成与脚本目录的职责，约定模块边界和证据归档位置 | R:code:scripts/README.md,code:integrations/pi-coach/README.md | A:- | S:-
 
 ===/<repository>/docs/architecture/===
 v1-performance.md[SP5T]: F:说明 V1 缓存、Redis 幂等、限流和故障降级读写契约 | R:code:docs/release/short-ttl-cache-consistency.md | A:- | S:缓存读与限流冷却后分别单探测。L2 失效仍尝试删除，陈旧窗口从最后一次旧值回填算
@@ -229,8 +229,6 @@ FitPilot-简历亮点与详细阐述.md[SG3S]: F:提供 FitPilot 简历项目条
 ===/<repository>/docs/roadmap/===
 FitPilot-项目亮点与后续开发计划.md[SG4T]: F:汇总训练产品主线、当前实现证据和按收益排列的验证路线 | R:code:docs/performance/real-model-event-cache-validation-2026-09-19.md | A:- | S:-
 fitpilot-business-first-design-constraints-2026-09-17.md[SG4T]: F:从目标用户的训练事实、弱网和可控建议需求推导验证顺序及演进条件 | R:- | A:- | S:-
-interview-improvement-review-2026-09-17.md[SQ4T]: F:静态排序并发、事件、缓存及生产证据的改进项并链接训练协议修复 | R:code:docs/release/workout-write-concurrency.md | A:- | S:-
-interview-optimization-2026-09-13.md[SQ4T]: F:以源码评估 Outbox、缓存、离线回执与交付能力，列出面试优化优先级 | R:code:docs/release/workout-auto-recovery.md | A:- | S:-
 mobile-app-store-launch-2026-09-16.md[SU4T]: F:规划基于现有 React Web 的移动封装、真机验收与应用市场提交 | R:- | A:- | S:-
 public-service-deployment-2026-09-16.md[SV4T]: F:规划首次外网服务的托管依赖、网络、域名与交付证据 | R:code:docs/runbooks/first-public-deploy.md | A:- | S:-
 

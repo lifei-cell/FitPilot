@@ -9,8 +9,8 @@
 | `release/` | 具体变更的验收、验证范围与交付状态 | [V20 验收](release/v20-functional-validation.md)、[训练自动恢复](release/workout-auto-recovery.md) |
 | `performance/` | 实验协议、结果与边界 | [架构对照](performance/architecture-comparison-2026-09-17.md)、[V1 热点读](performance/v1-benchmark.md) |
 | `performance/evidence/` | 与实验报告对应的冻结证据 | 按报告中的 run ID、日期和 revision 查找 |
-| `test-plans/` | 尚需执行或分阶段执行的验证计划 | 计划不等同于已通过的测试结果 |
-| `roadmap/` | 阶段规划、选型约束与后续方向 | 按文档日期阅读，不等同于当前实现 |
+| `test-plans/` | 尚需执行或分阶段执行的验证计划 | [设计取舍验证计划](test-plans/设计取舍验证测试计划-2026-09-17.md) |
+| `roadmap/` | 阶段规划、选型约束与后续方向 | [项目亮点与后续计划（2026-09-19）](roadmap/FitPilot-项目亮点与后续开发计划.md) |
 | `interview/` | 技术复盘与面试问答 | [面试索引](interview/README.md) |
 | `resume/` | 简历及项目描述材料 | 与源码和验收证据分开维护 |
 

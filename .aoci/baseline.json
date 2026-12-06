@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-11-19T00:38:46Z",
-  "updated_at": "2026-12-01T03:02:13Z",
+  "updated_at": "2026-12-06T13:26:05Z",
   "files": {
     ".dockerignore": {
       "role": "index",
@@ -95,9 +95,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "195e4e2df35486a6b7839cf5f9bf4ee3fd7d0b06dcf2a4f18655e5fdc190390c",
-      "size": 163331,
-      "normalized_sha256": "195e4e2df35486a6b7839cf5f9bf4ee3fd7d0b06dcf2a4f18655e5fdc190390c"
+      "sha256": "b6d77b9a21cccc51fbf3e85a39b904303077dc952341e123d982f194e6650312",
+      "size": 162988,
+      "normalized_sha256": "b6d77b9a21cccc51fbf3e85a39b904303077dc952341e123d982f194e6650312"
     },
     "aoci.database.txt": {
       "role": "index",
@@ -395,9 +395,9 @@
     },
     "docs/README.md": {
       "role": "index",
-      "sha256": "ff1458bdc4310e86f37eacb7e9fbcd28a76577c99924fc2b723b6b5fbf080e3e",
-      "size": 1730,
-      "normalized_sha256": "ff1458bdc4310e86f37eacb7e9fbcd28a76577c99924fc2b723b6b5fbf080e3e"
+      "sha256": "d676dd590ddf07faae29f5feb9f49ffe504e4aa4fd500cd3be80b9b8a0daa4f3",
+      "size": 1842,
+      "normalized_sha256": "b7f88d41d5f3fb1a85aa5d11266d905d9182e90d29038e860543c03732e1597d"
     },
     "docs/architecture/v1-performance.md": {
       "role": "index",
@@ -851,9 +851,9 @@
     },
     "docs/project-structure.md": {
       "role": "index",
-      "sha256": "1df44aa2d50b96e9670bd50db57fba9910d9a7d405ae8ac6a7783b2438120bf8",
-      "size": 5512,
-      "normalized_sha256": "1df44aa2d50b96e9670bd50db57fba9910d9a7d405ae8ac6a7783b2438120bf8"
+      "sha256": "596aaf07a25b6a84715749d4f5e6950788578a4ece94e847ff0cf6fd03deb201",
+      "size": 4431,
+      "normalized_sha256": "6aaa5e919eae720fd623ad10897e969604dffc6cad9e7b2a12c8e68eed7a0efb"
     },
     "docs/release/ai-product-value-metrics-validation.md": {
       "role": "index",
