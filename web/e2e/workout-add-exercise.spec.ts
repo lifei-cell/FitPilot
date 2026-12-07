@@ -50,9 +50,21 @@ test("在手机训练中搜索加练动作，响应丢失后重试并开始记�
   await expect.poll(() => addedSets.length).toBe(1);
   await expect(page.getByRole("progressbar", { name: "计划组数进度" })).toHaveAttribute("value", "0");
 
+  const timer = entry.getByRole("timer", { name: "组间休息剩余时间" });
+  await expect(timer).toHaveCount(0);
+  await page.clock.setFixedTime(new Date(createdAt));
+  const startRest = entry.getByRole("button", { name: "开始休息 · 90 秒" });
+  expect((await startRest.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await startRest.click();
+  await expect(timer).toHaveText("01:30");
+  await page.clock.setFixedTime(new Date(Date.parse(createdAt) + 25_000));
   await page.reload();
   await expect(page.getByRole("heading", { name: "站姿提踵" })).toHaveCount(1);
   await expect(page.getByRole("button", { name: "编辑第 1 组" })).toBeVisible();
   await expect(page.getByText("25 kg", { exact: true })).toBeVisible();
+  await expect(timer).toHaveText("01:05");
+  await entry.getByRole("button", { name: "跳过休息" }).click();
+  await expect(startRest).toBeVisible();
+  expect(addedSets).toHaveLength(1);
   expect(addAttempts).toBe(2);
 });

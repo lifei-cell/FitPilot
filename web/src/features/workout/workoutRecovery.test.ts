@@ -4,7 +4,8 @@ import { server } from "../../test/server";
 import { storeToken } from "../../api/client";
 import type { Workout } from "../../api/types";
 import {
-  enqueue, operations, readDraft, recordSyncConflict, saveDraft, saveSnapshot, snapshot, syncConflict, withPending,
+  enqueue, operations, readDraft, readRestTimer, recordSyncConflict, saveDraft, saveRestTimer, saveSnapshot,
+  snapshot, syncConflict, withPending,
 } from "./workoutRecoveryStore";
 import { syncWorkoutQueue } from "./syncWorkoutQueue";
 
@@ -38,6 +39,27 @@ describe("workout recovery", () => {
     try { expect(() => enqueue("99", 7, 71, crypto.randomUUID(), payload)).toThrow(/保存失败/); }
     finally { write.mockRestore(); }
     expect(operations("99")).toHaveLength(0);
+  });
+
+  it("restores the original timer for the same account and clears it on dismissal", () => {
+    const rest = { workoutId: 7, exerciseId: 71, durationSeconds: 90, endsAt: Date.parse("2026-09-12T08:01:30Z") };
+    saveRestTimer("99", rest);
+    expect(readRestTimer("99")).toEqual(rest);
+    expect(readRestTimer("100")).toBeNull();
+    saveRestTimer("99", null);
+    expect(readRestTimer("99")).toBeNull();
+  });
+
+  it("ignores unreadable timer data and keeps storage failures out of set recording", () => {
+    const read = vi.spyOn(Storage.prototype, "getItem").mockReturnValue("invalid JSON");
+    const write = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("quota"); });
+    try {
+      expect(readRestTimer("99")).toBeNull();
+      expect(() => saveRestTimer("99", { workoutId: 7, exerciseId: 71, durationSeconds: 90, endsAt: 90000 })).not.toThrow();
+    } finally {
+      read.mockRestore();
+      write.mockRestore();
+    }
   });
 
   it("replays a lost acknowledgement with the same operation id and reconciles server truth", async () => {

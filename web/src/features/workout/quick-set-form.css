@@ -14,6 +14,7 @@
 }
 
 .quick-set-weight,
+.quick-set-warmup,
 .quick-set-submit {
   grid-column: 1 / -1;
 }
@@ -40,13 +41,18 @@
   font-size: 13px;
 }
 
-.quick-set-form input,
+.quick-set-form input[type="number"],
 .quick-set-form button,
+.quick-set .quick-set-rest-start,
 .quick-set .workout-rest-actions button {
   min-height: 44px;
 }
 
-.quick-set-form input {
+.quick-set-rest-start {
+  margin-top: 10px;
+}
+
+.quick-set-form input[type="number"] {
   display: block;
   width: 100%;
   min-width: 0;
@@ -56,6 +62,21 @@
   background: #0d1110;
   color: inherit;
   font-size: 16px;
+}
+
+.quick-set-form .quick-set-warmup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.quick-set-warmup input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--lime);
 }
 
 .quick-set-weight-controls input {
@@ -78,9 +99,21 @@
   font-size: 13px;
 }
 
-.quick-set small.quick-set-reference {
-  display: block;
+.quick-set-draft-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   margin: 6px 0 0;
+}
+
+.quick-set-draft-actions small {
+  margin: 0;
+}
+
+.quick-set-draft-actions button {
+  min-height: 44px;
 }
 
 .quick-set-status {

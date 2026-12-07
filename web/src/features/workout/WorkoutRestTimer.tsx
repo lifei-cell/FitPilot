@@ -2,9 +2,12 @@ import { Clock3 } from "lucide-react";
 import { useEffect, useState } from "react";
 import "./workout-rest-timer.css";
 
+const EXTENSION_SECONDS = 30;
+
 type Props = {
   durationSeconds: number;
   endsAt: number;
+  onExtend(seconds: number): void;
   onReset(): void;
   onDismiss(): void;
 };
@@ -12,6 +15,7 @@ type Props = {
 export function WorkoutRestTimer({
   durationSeconds,
   endsAt,
+  onExtend,
   onReset,
   onDismiss,
 }: Props) {
@@ -62,6 +66,11 @@ export function WorkoutRestTimer({
         <span role="status">{seconds === 0 ? "休息结束" : ""}</span>
       </div>
       <div className="workout-rest-actions">
+        <button type="button" className="secondary-button"
+          aria-label={`${seconds === 0 ? "再休息" : "延长休息"} ${EXTENSION_SECONDS} 秒`}
+          onClick={() => onExtend(EXTENSION_SECONDS)}>
+          +{EXTENSION_SECONDS} 秒
+        </button>
         <button type="button" className="secondary-button" onClick={onReset}>
           重置休息
         </button>

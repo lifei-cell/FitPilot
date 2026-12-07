@@ -249,11 +249,26 @@ describe("WorkoutsPage", () => {
       weightKg: 80, reps: 5, rpe: 8, isWarmup: false, isFailure: false,
     }));
     expect(await screen.findByText("80 kg")).toBeInTheDocument();
+    const timer = screen.queryByRole("timer", { name: "组间休息剩余时间" });
+    expect(timer).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "开始休息 · 90 秒" }));
+    await user.click(screen.getByRole("button", { name: "延长休息 30 秒" }));
+    expect(screen.getByRole("timer", { name: "组间休息剩余时间" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "重置休息" }));
+    await user.click(screen.getByRole("button", { name: "跳过休息" }));
+    expect(screen.queryByRole("timer", { name: "组间休息剩余时间" })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "完成训练" }));
+    expect(screen.getByText(/还有 3 个计划组未完成/)).toBeInTheDocument();
+    await user.type(screen.getByRole("textbox", { name: "训练备注" }), "下组准备降重");
+    await user.click(screen.getByRole("button", { name: "继续训练" }));
+    expect(screen.queryByRole("textbox", { name: "训练备注" })).not.toBeInTheDocument();
+    expect(completedWith).toBeUndefined();
+    await user.click(screen.getByRole("button", { name: "完成训练" }));
+    expect(screen.getByRole("textbox", { name: "训练备注" })).toHaveValue("下组准备降重");
     await user.click(screen.getByRole("button", { name: "提交并完成" }));
     await waitFor(() => expect(completedWith).toEqual({
-      feedback: { fatigueScore: 5, painScore: 0 },
+      feedback: { fatigueScore: 5, painScore: 0, notes: "下组准备降重" },
     }));
     expect(await screen.findByText("训练已记录")).toBeInTheDocument();
     expect(screen.getByText("10 分 35 秒")).toBeInTheDocument();

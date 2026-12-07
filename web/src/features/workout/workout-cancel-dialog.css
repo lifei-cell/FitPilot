@@ -1,0 +1,28 @@
+.workout-cancel-dialog {
+  width: min(420px, calc(100% - 32px));
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+
+.workout-cancel-dialog::backdrop {
+  background: rgb(0 0 0 / 68%);
+}
+
+.workout-cancel-dialog h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.workout-cancel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.workout-cancel-actions button {
+  min-height: 44px;
+}

@@ -100,10 +100,11 @@ test("手机首页筛选并预览预设，开练请求失败后沿用原操作�
   });
 });
 
-test("手机上查看练后小结并从首页开始下一练", async ({ page }) => {
+test("手机上核对计划组数、返回训练并在完成后开始下一练", async ({ context, page }) => {
   let activeDayId: number | undefined;
   let setBody: Record<string, unknown> | undefined;
   let completionBody: Record<string, unknown> | undefined;
+  let completionAttempts = 0;
   await page.setViewportSize({ width: 393, height: 851 });
   await authenticated(page);
   await page.route("**/api/v1/**", async (route) => {
@@ -137,6 +138,9 @@ test("手机上查看练后小结并从首页开始下一练", async ({ page }) 
       return ok({ id: 701, setNumber: 1, ...setBody });
     }
     if (path === "/api/v1/workouts/7/complete") {
+      if (++completionAttempts === 1) {
+        return route.fulfill({ status: 503, json: { code: 503, message: "暂时无法完成训练，请重试。" } });
+      }
       completionBody = request.postDataJSON() as Record<string, unknown>;
       activeDayId = undefined;
       return ok({ workout: { ...workout(), status: "COMPLETED", durationSeconds: 1200 }, newPersonalRecords: 0 });
@@ -153,15 +157,44 @@ test("手机上查看练后小结并从首页开始下一练", async ({ page }) 
   await page.getByPlaceholder("RPE").fill("8");
   await page.getByRole("button", { name: "记录一组" }).click();
   await expect(page.getByRole("status", { name: "杠铃卧推 记组状态" })).toContainText("80 kg × 5 次 · 已同步");
-  await page.getByRole("button", { name: "完成训练" }).click();
-  await page.getByRole("button", { name: "提交并完成" }).click();
+  const complete = page.getByRole("button", { name: "完成训练" });
+  await page.getByPlaceholder("重量 kg").fill("82.5");
+  await expect(complete).toBeDisabled();
+  await page.getByRole("button", { name: "清除本组草稿" }).click();
+  await expect(page.getByPlaceholder("重量 kg")).toHaveValue("80");
+  await expect(page.getByText("已清除本组草稿。")).toBeVisible();
+  await expect(complete).toBeEnabled();
+  await complete.click();
+  const review = page.getByRole("region", { name: "结束训练前核对" });
+  const notes = review.getByRole("textbox", { name: "训练备注" });
+  const fatigue = review.getByRole("slider", { name: "疲劳" });
+  const submit = review.getByRole("button", { name: "提交并完成" });
+  await expect(review).toBeFocused();
+  await expect(review).toContainText("还有 3 个计划组未完成");
+  await notes.fill("本次提早结束");
+  await fatigue.press("ArrowRight");
+  await context.setOffline(true);
+  await expect(submit).toBeDisabled();
+  await review.getByRole("button", { name: "继续训练" }).click();
+  await expect(review).toBeHidden();
+  await expect(page.getByRole("heading", { name: "上肢力量", exact: true })).toBeFocused();
+  expect(completionAttempts).toBe(0);
+
+  await context.setOffline(false);
+  await complete.click();
+  await expect(notes).toHaveValue("本次提早结束");
+  await expect(fatigue).toHaveValue("6");
+  await submit.click();
+  await expect(review.getByRole("alert")).toHaveText("暂时无法完成训练，请重试。");
+  await expect(notes).toHaveValue("本次提早结束");
+  await submit.click();
   await expect(page.getByText("训练已记录")).toBeVisible();
   await expect(page.getByText("20 分 0 秒")).toBeVisible();
   await expect(page.getByText("计划内 1 / 4 组")).toBeVisible();
   await expect(page.getByText("1 项", { exact: true })).toBeVisible();
 
   expect(setBody).toMatchObject({ weightKg: 80, reps: 5, rpe: 8 });
-  expect(completionBody).toEqual({ feedback: { fatigueScore: 5, painScore: 0 } });
+  expect(completionBody).toEqual({ feedback: { fatigueScore: 6, painScore: 0, notes: "本次提早结束" } });
 
   await page.getByRole("button", { name: "回首页查看下一练" }).click();
   await expect(page.getByRole("heading", { name: "下肢力量" })).toBeVisible();

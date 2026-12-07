@@ -20,6 +20,7 @@ type Props = {
 /** Suggestions are editable drafts. Only an explicit submit records a completed set. */
 export function QuickSetForm({ workoutId, exercise, busy, restTimer, onSave }: Props) {
   const weightInputId = useId();
+  const section = useRef<HTMLElement>(null);
   const owner = accessTokenSubject();
   const [restoreError] = useState(() => {
     try { if (owner) readDraft(owner, workoutId, exercise.id); return ""; }
@@ -34,12 +35,16 @@ export function QuickSetForm({ workoutId, exercise, busy, restTimer, onSave }: P
   const [draft, setDraft] = useState<SetDraft | null>(() => {
     try { return owner ? readDraft(owner, workoutId, exercise.id) : null; } catch { return null; }
   });
+  const savedDraftId = useRef(draft?.id);
+  const [cleared, setCleared] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const locked = useRef(false);
   const attempt = useRef({ body: "", key: "" });
   const values = draft ?? { weight: suggested?.weightKg == null ? "" : String(suggested.weightKg),
-    reps: suggested?.reps == null ? "" : String(suggested.reps), rpe: "" };
+    reps: suggested?.reps == null ? "" : String(suggested.reps), rpe: "", isWarmup: false };
+  const isWarmup = values.isWarmup ?? false;
+  const latest = exercise.sets.at(-1);
   const disabled = saving || busy;
   const weight = Number(values.weight);
   const reference = source
@@ -48,13 +53,36 @@ export function QuickSetForm({ workoutId, exercise, busy, restTimer, onSave }: P
     : previous.isPending ? "正在查找上次记录，可直接手动填写。"
     : previous.isError ? "上次记录加载失败，可手动填写。" : "暂无上次正式组记录，请填写第一组。";
 
-  function edit(next: { weight: string; reps: string; rpe: string }) {
+  function persistDraft(next: SetDraft) {
+    if (!owner) return;
+    saveDraft(owner, workoutId, exercise.id, next);
+    savedDraftId.current = next.id;
+  }
+
+  function edit(next: Omit<SetDraft, "id">) {
     const updated = { ...next, id: crypto.randomUUID() };
     setDraft(updated);
+    setCleared(false);
     try {
-      if (owner) saveDraft(owner, workoutId, exercise.id, updated);
+      persistDraft(updated);
       setError("");
     } catch (failure) { setError((failure as Error).message); }
+  }
+
+  function discardDraft() {
+    if (locked.current || busy) return;
+    try {
+      if (owner && savedDraftId.current) clearDraft(owner, workoutId, exercise.id, savedDraftId.current);
+      const remaining = owner ? readDraft(owner, workoutId, exercise.id) : null;
+      savedDraftId.current = remaining?.id;
+      attempt.current = { body: "", key: "" };
+      setDraft(remaining);
+      setCleared(remaining === null);
+      setError(remaining ? "本机有较新的本组草稿，请核对后再清除。" : "");
+      section.current?.focus({ preventScroll: true });
+    } catch {
+      setError("无法清除本组草稿，请重试。");
+    }
   }
 
   function adjustWeight(delta: number) {
@@ -67,16 +95,18 @@ export function QuickSetForm({ workoutId, exercise, busy, restTimer, onSave }: P
     if (locked.current || busy) return;
     locked.current = true;
     setSaving(true);
+    setCleared(false);
     setError("");
     const payload: WorkoutSetInput = { weightKg: Number(values.weight), reps: Number(values.reps),
-      isWarmup: false, isFailure: false };
+      isWarmup, isFailure: false };
     if (values.rpe !== "") payload.rpe = Number(values.rpe);
     try {
       const body = JSON.stringify(payload);
       if (attempt.current.body !== body) attempt.current = { body, key: draft?.id ?? crypto.randomUUID() };
-      if (owner) saveDraft(owner, workoutId, exercise.id, { ...values, id: attempt.current.key });
+      persistDraft({ ...values, id: attempt.current.key });
       await onSave(payload, attempt.current.key);
       if (owner) clearDraft(owner, workoutId, exercise.id, attempt.current.key);
+      savedDraftId.current = undefined;
       attempt.current = { body: "", key: "" };
       setDraft(null);
     } catch (failure) {
@@ -89,13 +119,13 @@ export function QuickSetForm({ workoutId, exercise, busy, restTimer, onSave }: P
   }
 
   return (
-    <section className="quick-set" aria-label={`${exercise.exerciseName} 快速记组`}>
-      {reference && <p className="quick-set-reference">{reference}</p>}
+    <section ref={section} tabIndex={-1} className="quick-set" aria-label={`${exercise.exerciseName} 快速记组`}>
+      {!isWarmup && reference && <p className="quick-set-reference">{reference}</p>}
       <form className="quick-set-form" onSubmit={submit}>
         <div className="quick-set-weight">
           <div className="quick-set-weight-heading">
             <label htmlFor={weightInputId}>重量 kg</label>
-            {fallback?.weightKg != null && (
+            {!isWarmup && fallback?.weightKg != null && (
               <button type="button" className="secondary-button" disabled={disabled}
                 onClick={() => edit({ ...values, weight: String(fallback.weightKg), reps: String(fallback.reps) })}>
                 沿用上组
@@ -120,13 +150,22 @@ export function QuickSetForm({ workoutId, exercise, busy, restTimer, onSave }: P
           <input aria-label="RPE" name="rpe" type="number" inputMode="decimal" min="1" max="10" step=".5" placeholder="RPE"
             value={values.rpe} disabled={disabled} onChange={(e) => edit({ ...values, rpe: e.target.value })} />
         </label>
+        <label className="quick-set-warmup">
+          <input name="isWarmup" type="checkbox" checked={isWarmup} disabled={disabled}
+            onChange={(e) => edit({ ...values, isWarmup: e.target.checked })} />
+          热身组
+        </label>
         <button type="submit" className="primary-button quick-set-submit" disabled={disabled}>
-          {saving ? "保存中…" : suggested ? "完成一组" : "记录一组"}
+          {saving ? "保存中…" : isWarmup ? "记录热身组" : suggested ? "完成一组" : "记录一组"}
         </button>
       </form>
-      {owner && draft && !error && <small className="quick-set-reference">填写内容已保存到本机</small>}
+      {draft && <div className="quick-set-draft-actions">
+        {owner && !error && <small className="quick-set-reference">填写内容已保存到本机</small>}
+        <button type="button" className="secondary-button" disabled={disabled} onClick={discardDraft}>清除本组草稿</button>
+      </div>}
+      {cleared && <p role="status" className="quick-set-status">已清除本组草稿。</p>}
       <p role="status" aria-label={`${exercise.exerciseName} 记组状态`} className="quick-set-status">
-        {fallback && `第 ${fallback.setNumber} 组 · ${fallback.weightKg ?? "—"} kg × ${fallback.reps} 次 · ${fallback.localOperationId ? "已存本机，待同步" : "已同步"}`}
+        {latest && `第 ${latest.setNumber} 组 · ${latest.isWarmup ? "热身 · " : ""}${latest.weightKg ?? "—"} kg × ${latest.reps} 次 · ${latest.localOperationId ? "已存本机，待同步" : "已同步"}`}
       </p>
       {(error || restoreError) && <p role="alert" className="form-error">{error || restoreError}</p>}
       {restTimer}

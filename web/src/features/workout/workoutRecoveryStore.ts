@@ -10,8 +10,12 @@ const operationSchema = z.object({ id: z.string().uuid(), workoutId: z.number().
   exerciseId: z.number().positive(), exerciseName: z.string().optional(), createdAt: z.string(), payload: input });
 export type SetOperation = z.infer<typeof operationSchema>;
 export type WorkoutSyncConflict = { workoutId: number; message: string; pending: SetOperation[] };
-const draftSchema = z.object({ id: z.string().uuid(), weight: z.string(), reps: z.string(), rpe: z.string() });
+const draftSchema = z.object({ id: z.string().uuid(), weight: z.string(), reps: z.string(), rpe: z.string(),
+  isWarmup: z.boolean().optional() });
 export type SetDraft = z.infer<typeof draftSchema>;
+const restTimerSchema = z.object({ workoutId: z.number().int().positive(), exerciseId: z.number().int().positive(),
+  durationSeconds: z.number().int().positive(), endsAt: z.number().int().positive() });
+export type WorkoutRest = z.infer<typeof restTimerSchema>;
 const snapshotSchema = z.object({ id: z.number().positive(), name: z.string(), status: z.string(),
   startedAt: z.string(), exercises: z.array(z.object({ id: z.number().positive(), exerciseId: z.number().positive(),
     exerciseName: z.string(), sequence: z.number(), sets: z.array(z.object({ id: z.number(), setNumber: z.number(),
@@ -66,6 +70,23 @@ export function readDraft(owner: string, workoutId: number, exerciseId: number):
 }
 export function saveDraft(owner: string, workoutId: number, exerciseId: number, draft: SetDraft) {
   write(key(owner, `draft:${workoutId}:${exerciseId}`), draft);
+}
+export function readRestTimer(owner: string): WorkoutRest | null {
+  try {
+    const text = sessionStorage.getItem(key(owner, "rest"));
+    return text === null ? null : restTimerSchema.safeParse(JSON.parse(text)).data ?? null;
+  } catch {
+    return null;
+  }
+}
+export function saveRestTimer(owner: string, rest: WorkoutRest | null) {
+  try {
+    const name = key(owner, "rest");
+    if (rest) sessionStorage.setItem(name, JSON.stringify(rest));
+    else sessionStorage.removeItem(name);
+  } catch {
+    // Timer persistence is optional and must never turn a saved set into a failed submission.
+  }
 }
 export function drafts(owner: string, workoutId: number): SetDraft[] {
   const start = key(owner, `draft:${workoutId}:`);

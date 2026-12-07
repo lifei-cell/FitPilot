@@ -773,6 +773,12 @@ a {
   color: #fff;
   padding: 10px;
 }
+.workout-finish-review .action-row {
+  flex-wrap: wrap;
+}
+.workout-finish-review .action-row button {
+  min-height: 44px;
+}
 .exercise-index {
   font: 700 30px "Barlow Condensed";
   color: #404945;

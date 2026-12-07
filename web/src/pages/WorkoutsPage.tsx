@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, CircleStop, Play } from "lucide-react";
 import { api } from "../api/client";
 import type {
   Workout,
   WorkoutCompletion,
+  WorkoutExercise,
   WorkoutSetInput,
   WorkoutFeedbackInput,
 } from "../api/types";
@@ -16,8 +17,9 @@ import {
   Status,
 } from "../components/PageParts";
 import { useWorkoutRecovery } from "../features/workout/useWorkoutRecovery";
-import { exportRecovery } from "../features/workout/workoutRecoveryStore";
+import { exportRecovery, readRestTimer, saveRestTimer, type WorkoutRest } from "../features/workout/workoutRecoveryStore";
 import { QuickSetForm } from "../features/workout/QuickSetForm";
+import { WorkoutCancelDialog } from "../features/workout/WorkoutCancelDialog";
 import { WorkoutExerciseAdder } from "../features/workout/WorkoutExerciseAdder";
 import { WorkoutExerciseGuide } from "../features/workout/WorkoutExerciseGuide";
 import { WorkoutHistoryPanel } from "../features/workout/WorkoutHistoryPanel";
@@ -34,30 +36,60 @@ import { WorkoutCompletionPanel } from "../features/workout/WorkoutCompletionPan
 import { startWorkout } from "../features/workout/workoutQueries";
 import { activePlanQuery } from "../features/plan/activePlanQuery";
 
-type WorkoutRest = {
-  workoutId: number;
-  exerciseId: number;
-  durationSeconds: number;
-  endsAt: number;
-};
+const DEFAULT_REST_SECONDS = 90;
 
 export function WorkoutsPage() {
   const client = useQueryClient();
   const [recording, setRecording] = useState(false);
   const [error, setError] = useState("");
-  const [feedbackWorkoutId, setFeedbackWorkoutId] = useState<number | null>(null);
+  const [feedback, setFeedback] = useState<{ workoutId: number; open: boolean } | null>(null);
+  const workoutTitle = useRef<HTMLHeadingElement>(null);
+  const feedbackSection = useRef<HTMLElement>(null);
+  const [cancelWorkoutId, setCancelWorkoutId] = useState<number | null>(null);
   const [openGuideId, setOpenGuideId] = useState<number | null>(null);
-  const [rest, setRest] = useState<WorkoutRest | null>(null);
   const [completedWorkout, setCompletedWorkout] = useState<Workout | null>(null);
   const recovery = useWorkoutRecovery();
   const { active, owner } = recovery;
+  const [rest, setRest] = useState(() => owner ? readRestTimer(owner) : null);
   const workout = recovery.isClosed || active.data?.id === completedWorkout?.id ? undefined : active.data;
+  const feedbackOpen = feedback?.workoutId === workout?.id && feedback?.open === true;
+  useEffect(() => {
+    if (feedbackOpen) feedbackSection.current?.focus();
+  }, [feedbackOpen]);
   const { items, plannedSets, completedPlannedSets, nextExercise } =
     workoutProgress(workout?.exercises ?? []);
   const plan = useQuery({
     ...activePlanQuery,
     enabled: !active.data || recovery.isClosed,
   });
+  function updateRest(next: WorkoutRest | null) {
+    setRest(next);
+    if (owner) saveRestTimer(owner, next);
+  }
+
+  function startRest(workoutId: number, exerciseId: number, durationSeconds: number) {
+    updateRest({ workoutId, exerciseId, durationSeconds, endsAt: Date.now() + durationSeconds * 1000 });
+  }
+
+  function restControl(workoutId: number, exercise: WorkoutExercise) {
+    const duration = exercise.restSeconds || DEFAULT_REST_SECONDS;
+    const start = () => startRest(workoutId, exercise.id, duration);
+    if (rest?.workoutId === workoutId && rest.exerciseId === exercise.id) {
+      return <WorkoutRestTimer durationSeconds={rest.durationSeconds} endsAt={rest.endsAt}
+        onExtend={(seconds) => {
+          const now = Date.now();
+          const endsAt = Math.max(now, rest.endsAt) + seconds * 1000;
+          updateRest({ ...rest, durationSeconds: Math.ceil((endsAt - now) / 1000), endsAt });
+        }}
+        onReset={start} onDismiss={() => updateRest(null)} />;
+    }
+    return exercise.sets.length > 0 && (
+      <button type="button" className="secondary-button quick-set-rest-start" onClick={start}>
+        开始休息 · {duration} 秒
+      </button>
+    );
+  }
+
   const refresh = () => {
     setError("");
     void client.invalidateQueries({ queryKey: ["active-workout"] });
@@ -81,15 +113,17 @@ export function WorkoutsPage() {
     }) => api<WorkoutCompletion | Workout>(`/workouts/${id}/${action}`, {
       method: "POST", body: feedback ? JSON.stringify({ feedback }) : undefined,
     }),
+    networkMode: "always",
     onSuccess: (result, variables) => {
       recovery.finished(variables.id);
-      setFeedbackWorkoutId(null);
-      setRest(null);
+      setFeedback(null);
+      setCancelWorkoutId(null);
+      updateRest(null);
       setCompletedWorkout("workout" in result ? result.workout : null);
       refresh();
     },
-    onError: (e) => setError(e.message),
   });
+  const canFinish = !recording && !finish.isPending && recovery.canFinish;
   const updateSet = useMutation({
     mutationFn: ({
       workoutId,
@@ -132,7 +166,7 @@ export function WorkoutsPage() {
         {recovery.syncing && <p>正在同步…</p>}
         {recovery.isClosed && <p>这次训练已在服务器结束，本机待同步记录仍保留，请核对。</p>}
         {recovery.pendingCount > 0 && !recovery.isClosed && <p>当前训练的组同步成功后，即可完成或取消训练。</p>}
-        {recovery.hasDraft && <p>还有填写中的一组，请先记录或清空输入，再完成训练。</p>}
+        {recovery.hasDraft && <p>还有填写中的一组，请先记录或清除本组草稿，再结束训练。</p>}
         <button className="secondary-button" disabled={!recovery.online || recovery.syncing}
           onClick={() => void recovery.sync()}>重试同步</button>
         {owner && <button className="secondary-button" onClick={() => exportRecovery(owner)}>导出本机记录</button>}
@@ -144,7 +178,7 @@ export function WorkoutsPage() {
           <div className="live-head">
             <div>
               <Status value="IN_PROGRESS" />
-              <h2>{workout.name}</h2>
+              <h2 ref={workoutTitle} tabIndex={-1}>{workout.name}</h2>
               <p>
                 开始于{" "}
                 {new Date(workout.startedAt).toLocaleTimeString("zh-CN", {
@@ -156,36 +190,56 @@ export function WorkoutsPage() {
             <div className="action-row">
               <button
                 className="secondary-button danger"
-                disabled={recording || finish.isPending || !recovery.canFinish}
-                onClick={() =>
-                  finish.mutate({ id: workout.id, action: "cancel" })
-                }
+                disabled={!canFinish}
+                onClick={() => {
+                  finish.reset();
+                  setCancelWorkoutId(workout.id);
+                }}
               >
                 <CircleStop size={16} />
-                取消
+                取消训练
               </button>
               <button
                 className="primary-button compact"
-                disabled={recording || finish.isPending || !recovery.canFinish}
-                onClick={() => setFeedbackWorkoutId(workout.id)}
+                disabled={!canFinish}
+                onClick={() => setFeedback({ workoutId: workout.id, open: true })}
               >
                 <CheckCircle2 size={17} />
                 完成训练
               </button>
             </div>
           </div>
+          {cancelWorkoutId === workout.id && (
+            <WorkoutCancelDialog workoutName={workout.name} busy={finish.isPending}
+              canConfirm={canFinish} failed={finish.isError && finish.variables?.action === "cancel"}
+              onDismiss={() => setCancelWorkoutId(null)}
+              onConfirm={() => { if (canFinish) finish.mutate({ id: workout.id, action: "cancel" }); }} />
+          )}
           <WorkoutProgressSummary
             plannedSets={plannedSets}
             completedPlannedSets={completedPlannedSets}
             nextExercise={nextExercise}
           />
-          {feedbackWorkoutId === workout.id ? <WorkoutFeedbackForm key={feedbackWorkoutId}
-            busy={finish.isPending || recording || !recovery.canFinish}
-            onSubmit={(feedback) => finish.mutate({ id: feedbackWorkoutId, action: "complete", feedback })}
-            onSkip={() => finish.mutate({ id: feedbackWorkoutId, action: "complete" })} /> : (
-              <WorkoutExerciseAdder key={workout.id} workout={workout} online={recovery.online}
-                reloadWorkout={async () => (await active.refetch({ throwOnError: true })).data} />
-            )}
+          {feedback?.workoutId === workout.id && (
+            <section key={`feedback-${workout.id}`} ref={feedbackSection} tabIndex={-1} hidden={!feedbackOpen}
+              className="workout-finish-review" aria-label="结束训练前核对">
+              <WorkoutFeedbackForm busy={!canFinish || !feedbackOpen}
+                review={{
+                  remainingSets: plannedSets - completedPlannedSets,
+                  submitting: finish.isPending,
+                  error: finish.variables?.action === "complete" ? finish.error?.message : undefined,
+                  onContinue: () => {
+                    finish.reset();
+                    setFeedback({ workoutId: workout.id, open: false });
+                    workoutTitle.current?.focus();
+                  },
+                }}
+                onSubmit={(values) => finish.mutate({ id: workout.id, action: "complete", feedback: values })}
+                onSkip={() => finish.mutate({ id: workout.id, action: "complete" })} />
+            </section>
+          )}
+          {!feedbackOpen && <WorkoutExerciseAdder key={workout.id} workout={workout} online={recovery.online}
+            reloadWorkout={async () => (await active.refetch({ throwOnError: true })).data} />}
           <div className="exercise-stack">
             {items.map(({ exercise, completed, target }, index) => (
               <article className="exercise-live" key={exercise.id}>
@@ -207,28 +261,14 @@ export function WorkoutsPage() {
                   </p>}
                   <QuickSetForm workoutId={workout.id} exercise={exercise}
                     busy={recording || finish.isPending || updateSet.isPending || deleteSet.isPending}
-                    restTimer={rest?.workoutId === workout.id && rest.exerciseId === exercise.id && (
-                      <WorkoutRestTimer
-                        durationSeconds={rest.durationSeconds}
-                        endsAt={rest.endsAt}
-                        onReset={() => setRest({
-                          ...rest,
-                          endsAt: Date.now() + rest.durationSeconds * 1000,
-                        })}
-                        onDismiss={() => setRest(null)}
-                      />
-                    )}
+                    restTimer={restControl(workout.id, exercise)}
                     onSave={async (payload, idempotencyKey) => {
                       setRecording(true);
                       try {
                         await recovery.saveSet(workout.id, exercise.id, payload, idempotencyKey);
                         const duration = exercise.restSeconds ?? 0;
-                        setRest(duration > 0 ? {
-                          workoutId: workout.id,
-                          exerciseId: exercise.id,
-                          durationSeconds: duration,
-                          endsAt: Date.now() + duration * 1000,
-                        } : null);
+                        if (duration > 0) startRest(workout.id, exercise.id, duration);
+                        else updateRest(null);
                       } finally { setRecording(false); }
                     }} />
                   <WorkoutExerciseGuide
@@ -241,7 +281,7 @@ export function WorkoutsPage() {
                   <div className="workout-set-list">
                     {exercise.sets.map((set) => set.localOperationId ? (
                       <div className="workout-set-line" key={set.localOperationId}>
-                        第 {set.setNumber} 组 · {set.weightKg} kg × {set.reps} 次 · 已保存到本机，待同步
+                        第 {set.setNumber} 组 · {set.isWarmup && "热身 · "}{set.weightKg} kg × {set.reps} 次 · 已保存到本机，待同步
                       </div>
                     ) : (
                       <WorkoutSetEditor

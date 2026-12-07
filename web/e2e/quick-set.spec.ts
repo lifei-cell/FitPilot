@@ -48,14 +48,30 @@ test("手机宽度下快捷改重、沿用上组和倒计时集中在记组区",
   await expect(timer).toHaveText("01:30");
   await page.clock.setFixedTime(new Date(start.getTime() + 1_000));
   await expect(timer).toHaveText("01:29");
+  await entry.getByRole("button", { name: "延长休息 30 秒" }).click();
+  await expect(timer).toHaveText("01:59");
 
-  await page.clock.setFixedTime(new Date(start.getTime() + 95_000));
+  await page.getByRole("link", { name: "概览", exact: true }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await page.clock.setFixedTime(new Date(start.getTime() + 30_000));
+  await page.getByRole("link", { name: "开始训练", exact: true }).click();
+  await expect(timer).toHaveText("01:30");
+
+  await page.clock.setFixedTime(new Date(start.getTime() + 125_000));
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await expect(timer).toHaveText("00:00");
   await expect(page.getByText("休息结束")).toBeVisible();
+  await entry.getByRole("button", { name: "再休息 30 秒" }).click();
+  await expect(timer).toHaveText("00:30");
   await page.getByRole("button", { name: "重置休息" }).click();
   await expect(timer).toHaveText("01:30");
+  await page.clock.setFixedTime(new Date(start.getTime() + 130_000));
+  await page.reload();
+  await expect(timer).toHaveText("01:25");
   await page.getByRole("button", { name: "跳过休息" }).click();
+  await expect(timer).toHaveCount(0);
+  await page.reload();
+  await expect(entry).toBeVisible();
   await expect(timer).toHaveCount(0);
   expect(saved).toHaveLength(1);
 
