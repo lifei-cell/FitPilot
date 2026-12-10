@@ -1,8 +1,14 @@
+import { androidFetch, isAndroidApp } from "./androidTransport";
+
 export type ApiEnvelope<T> = { code: number; message: string; data: T };
 
 const API = "/api/v1";
 export const AUTH_EXPIRED_EVENT = "fitpilot:auth-expired";
 let refreshPromise: Promise<boolean> | null = null;
+
+function request(path: string, init: RequestInit) {
+  return isAndroidApp ? androidFetch(path, init) : fetch(path, { ...init, credentials: "include" });
+}
 
 export function accessToken() {
   return sessionStorage.getItem("fitpilot_access");
@@ -32,12 +38,12 @@ export function accessTokenSubject(): string | null {
 
 async function refresh(): Promise<boolean> {
   if (!refreshPromise) {
-    refreshPromise = fetch(`${API}/auth/refresh`, {
+    refreshPromise = request(`${API}/auth/refresh`, {
       method: "POST",
-      credentials: "include",
     })
       .then(async (response) => {
         if (!response.ok) {
+          if (isAndroidApp && response.status !== 401 && response.status !== 403) return false;
           const subject = accessTokenSubject();
           clearToken();
           window.dispatchEvent(
@@ -68,10 +74,9 @@ export async function api<T>(
     headers.set("Content-Type", "application/json");
   const token = accessToken();
   if (token) headers.set("Authorization", `Bearer ${token}`);
-  const response = await fetch(`${API}${path}`, {
+  const response = await request(`${API}${path}`, {
     ...init,
     headers,
-    credentials: "include",
   });
   if (response.status === 401 && retry && (await refresh()))
     return api<T>(path, init, false);

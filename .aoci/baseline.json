@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-11-19T00:38:46Z",
-  "updated_at": "2026-12-06T13:26:05Z",
+  "updated_at": "2026-12-10T07:42:21Z",
   "files": {
     ".dockerignore": {
       "role": "index",
@@ -95,9 +95,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "b6d77b9a21cccc51fbf3e85a39b904303077dc952341e123d982f194e6650312",
-      "size": 162988,
-      "normalized_sha256": "b6d77b9a21cccc51fbf3e85a39b904303077dc952341e123d982f194e6650312"
+      "sha256": "0d39283d9391bf4d9a8b4e9f457e041bef925c1565e7b3b4a88a48a200cc40cc",
+      "size": 169357,
+      "normalized_sha256": "0d39283d9391bf4d9a8b4e9f457e041bef925c1565e7b3b4a88a48a200cc40cc"
     },
     "aoci.database.txt": {
       "role": "index",
@@ -3161,9 +3161,9 @@
     },
     "web/.dockerignore": {
       "role": "index",
-      "sha256": "ebb5ab2bf0b5d7c645a7e4f044ca74d8b11f68f6192b97161b7bd3e695df3fd7",
-      "size": 45,
-      "normalized_sha256": "ebb5ab2bf0b5d7c645a7e4f044ca74d8b11f68f6192b97161b7bd3e695df3fd7"
+      "sha256": "13f98213aa6557b8cddcbf919e934e1dfaee5f478d9bdac7889b418ee9432373",
+      "size": 53,
+      "normalized_sha256": "13f98213aa6557b8cddcbf919e934e1dfaee5f478d9bdac7889b418ee9432373"
     },
     "web/.gitignore": {
       "role": "index",
@@ -3185,9 +3185,159 @@
     },
     "web/README.md": {
       "role": "index",
-      "sha256": "7db4d16ef481bfa4d5ac140db903f9a33627eb98a2321495e34e0ab2cf8fe273",
-      "size": 1748,
-      "normalized_sha256": "7db4d16ef481bfa4d5ac140db903f9a33627eb98a2321495e34e0ab2cf8fe273"
+      "sha256": "e70eedc1cdceb98952611185d8cfff98bded13cdfe1faffccbb55765e080cdf4",
+      "size": 2875,
+      "normalized_sha256": "e70eedc1cdceb98952611185d8cfff98bded13cdfe1faffccbb55765e080cdf4"
+    },
+    "web/android/.gitignore": {
+      "role": "index",
+      "sha256": "5fc7eced3ed79015edcd2944386cbb4b5f456ad7dba8865e63aaa93a2e90e94d",
+      "size": 1822,
+      "normalized_sha256": "5fc7eced3ed79015edcd2944386cbb4b5f456ad7dba8865e63aaa93a2e90e94d"
+    },
+    "web/android/app/.gitignore": {
+      "role": "index",
+      "sha256": "99c54e51ee601a60fbde8016b2cbf717483bc2e92773be86c9247d02a7fa6ea4",
+      "size": 26,
+      "normalized_sha256": "99c54e51ee601a60fbde8016b2cbf717483bc2e92773be86c9247d02a7fa6ea4"
+    },
+    "web/android/app/build.gradle": {
+      "role": "index",
+      "sha256": "9120ba5ef338f93e0ec54fb4236872021db41f5e1a89d037bf5f320bd0b37eb2",
+      "size": 2902,
+      "normalized_sha256": "9120ba5ef338f93e0ec54fb4236872021db41f5e1a89d037bf5f320bd0b37eb2"
+    },
+    "web/android/app/capacitor.build.gradle": {
+      "role": "index",
+      "sha256": "7051cadfdbc532197d2cfd4f8a11684d81367f23cf7952e5a208f7b6aa0833e0",
+      "size": 370,
+      "normalized_sha256": "7051cadfdbc532197d2cfd4f8a11684d81367f23cf7952e5a208f7b6aa0833e0"
+    },
+    "web/android/app/proguard-rules.pro": {
+      "role": "index",
+      "sha256": "1cf8c57e8f79c250b0af9c1a5a4edad71a5c348a79ab70243b6bae086c150ad2",
+      "size": 751,
+      "normalized_sha256": "1cf8c57e8f79c250b0af9c1a5a4edad71a5c348a79ab70243b6bae086c150ad2"
+    },
+    "web/android/app/src/debug/AndroidManifest.xml": {
+      "role": "index",
+      "sha256": "3fd782b268f618ef0c725797e88fb9ebccd30fd33685f4f263f535cdad53b520",
+      "size": 162,
+      "normalized_sha256": "3fd782b268f618ef0c725797e88fb9ebccd30fd33685f4f263f535cdad53b520"
+    },
+    "web/android/app/src/debug/res/xml/debug_network_security.xml": {
+      "role": "index",
+      "sha256": "63bc11c6259f20ba625aff320bbe684ad0e237fb12e1a84a0d0c58e716124b0c",
+      "size": 227,
+      "normalized_sha256": "63bc11c6259f20ba625aff320bbe684ad0e237fb12e1a84a0d0c58e716124b0c"
+    },
+    "web/android/app/src/main/AndroidManifest.xml": {
+      "role": "index",
+      "sha256": "c59b33684f9045c48a02fc8acbe32f17fda07abfb356d8af727742cb4ae11470",
+      "size": 1669,
+      "normalized_sha256": "c59b33684f9045c48a02fc8acbe32f17fda07abfb356d8af727742cb4ae11470"
+    },
+    "web/android/app/src/main/java/com/fitpilot/app/AndroidSessionStore.java": {
+      "role": "index",
+      "sha256": "1f747609593fe423269567dc6c8900a880d2ba10174efd88564ff95b1a742135",
+      "size": 3767,
+      "normalized_sha256": "1f747609593fe423269567dc6c8900a880d2ba10174efd88564ff95b1a742135"
+    },
+    "web/android/app/src/main/java/com/fitpilot/app/FitPilotApiPlugin.java": {
+      "role": "index",
+      "sha256": "f19623e05001440df00af0b721f8469a805cd1eb53416a9739475e67a6243cf0",
+      "size": 6058,
+      "normalized_sha256": "f19623e05001440df00af0b721f8469a805cd1eb53416a9739475e67a6243cf0"
+    },
+    "web/android/app/src/main/java/com/fitpilot/app/MainActivity.java": {
+      "role": "index",
+      "sha256": "6e2f25976d2311bbc49783aa1b0d752d87deb75720cc40c754f478fba185aef6",
+      "size": 288,
+      "normalized_sha256": "6e2f25976d2311bbc49783aa1b0d752d87deb75720cc40c754f478fba185aef6"
+    },
+    "web/android/app/src/main/res/drawable/fitpilot_icon.xml": {
+      "role": "index",
+      "sha256": "70dd2750f5cc805e50d455982c2299be9a8b26ac6b2d7f1cebddbca7106da78e",
+      "size": 599,
+      "normalized_sha256": "70dd2750f5cc805e50d455982c2299be9a8b26ac6b2d7f1cebddbca7106da78e"
+    },
+    "web/android/app/src/main/res/values/strings.xml": {
+      "role": "index",
+      "sha256": "31f20b9244891ea0e3fa1b205dda39aa9aba7bd231bb16028e10ea15edea24da",
+      "size": 110,
+      "normalized_sha256": "31f20b9244891ea0e3fa1b205dda39aa9aba7bd231bb16028e10ea15edea24da"
+    },
+    "web/android/app/src/main/res/values/styles.xml": {
+      "role": "index",
+      "sha256": "edd30c98b24550365f45c9def1f14dfcd8fea325e8007facc57e25d0f8fdbcb9",
+      "size": 675,
+      "normalized_sha256": "edd30c98b24550365f45c9def1f14dfcd8fea325e8007facc57e25d0f8fdbcb9"
+    },
+    "web/android/app/src/main/res/xml/data_extraction_rules.xml": {
+      "role": "index",
+      "sha256": "e2917f73840b2a803c849608b4ed9bba578fe86435f9309ef1542e38e96b69de",
+      "size": 358,
+      "normalized_sha256": "e2917f73840b2a803c849608b4ed9bba578fe86435f9309ef1542e38e96b69de"
+    },
+    "web/android/app/src/main/res/xml/file_paths.xml": {
+      "role": "index",
+      "sha256": "a46ed43ef65c90cb6778f4581decf3556e3f0055aad8f36d69dae16f9a0e99aa",
+      "size": 213,
+      "normalized_sha256": "a46ed43ef65c90cb6778f4581decf3556e3f0055aad8f36d69dae16f9a0e99aa"
+    },
+    "web/android/build.gradle": {
+      "role": "index",
+      "sha256": "e2aa5075e1fcfd5e77c63eb8d662932b3c8586c927376b88a4986365af3b635f",
+      "size": 633,
+      "normalized_sha256": "e2aa5075e1fcfd5e77c63eb8d662932b3c8586c927376b88a4986365af3b635f"
+    },
+    "web/android/capacitor.settings.gradle": {
+      "role": "index",
+      "sha256": "b488e162f552d6efb8286793c7871bbc1061c9bf5ca3a6a495fdeb8988a541c7",
+      "size": 207,
+      "normalized_sha256": "b488e162f552d6efb8286793c7871bbc1061c9bf5ca3a6a495fdeb8988a541c7"
+    },
+    "web/android/gradle.properties": {
+      "role": "index",
+      "sha256": "3bab15c5b8bc4c2f4b6cf525497d15ad4abca53a460e6dd2eb0f0135817d31e6",
+      "size": 987,
+      "normalized_sha256": "3bab15c5b8bc4c2f4b6cf525497d15ad4abca53a460e6dd2eb0f0135817d31e6"
+    },
+    "web/android/gradle/wrapper/gradle-wrapper.properties": {
+      "role": "index",
+      "sha256": "7a8ab31add17c6ab0b4bbedfdf653c289c0bf4ae68ca6ccc9d841ccac0ac1b11",
+      "size": 341,
+      "normalized_sha256": "7a8ab31add17c6ab0b4bbedfdf653c289c0bf4ae68ca6ccc9d841ccac0ac1b11"
+    },
+    "web/android/gradlew": {
+      "role": "index",
+      "sha256": "b187b4c52e749f5760afdd6fadc31b2a98ad35fb249bf0dff03b72650f320409",
+      "size": 8733,
+      "normalized_sha256": "b187b4c52e749f5760afdd6fadc31b2a98ad35fb249bf0dff03b72650f320409"
+    },
+    "web/android/gradlew.bat": {
+      "role": "index",
+      "sha256": "1d297e00bd21de3ace22b4d7f2de1f9dfa858883d66bbf7c1ccbecccec8f4f3b",
+      "size": 2937,
+      "normalized_sha256": "94102713eb8fb22d032397924c0f38ab2da783ba60d07054339f1190a0c4e2cd"
+    },
+    "web/android/settings.gradle": {
+      "role": "index",
+      "sha256": "6ce098d15ebd69b44c4ecd786bca1bdc366340d2459b2af4d7bb0ab317aa9669",
+      "size": 208,
+      "normalized_sha256": "6ce098d15ebd69b44c4ecd786bca1bdc366340d2459b2af4d7bb0ab317aa9669"
+    },
+    "web/android/variables.gradle": {
+      "role": "index",
+      "sha256": "83d502c9ed8fcf1dd4791482067abeedbebae49fafe9cd14a8a1f5891deb0d88",
+      "size": 498,
+      "normalized_sha256": "83d502c9ed8fcf1dd4791482067abeedbebae49fafe9cd14a8a1f5891deb0d88"
+    },
+    "web/capacitor.config.ts": {
+      "role": "index",
+      "sha256": "2c49f501a458bffff5bdcfc4bba7f671e0b073acb0a578b5c142b90d5bff48b0",
+      "size": 266,
+      "normalized_sha256": "2c49f501a458bffff5bdcfc4bba7f671e0b073acb0a578b5c142b90d5bff48b0"
     },
     "web/e2e-offline/mobile-recovery.spec.ts": {
       "role": "observe",
@@ -3257,9 +3407,9 @@
     },
     "web/eslint.config.js": {
       "role": "index",
-      "sha256": "a69e6a44363467f668ed76866e128241feb8502e2146be595a923a8400443c97",
-      "size": 893,
-      "normalized_sha256": "a69e6a44363467f668ed76866e128241feb8502e2146be595a923a8400443c97"
+      "sha256": "82cb3f0bcadbd35844f2abd4d19f68c2fb15a499ec269212d6fc794880157dc3",
+      "size": 913,
+      "normalized_sha256": "82cb3f0bcadbd35844f2abd4d19f68c2fb15a499ec269212d6fc794880157dc3"
     },
     "web/index.html": {
       "role": "index",
@@ -3275,15 +3425,15 @@
     },
     "web/package-lock.json": {
       "role": "observe",
-      "sha256": "640a5ce15764ec05dade6f0770f1a0a4a17af212c7015681ba16594e73f9b6e1",
-      "size": 183061,
-      "normalized_sha256": "640a5ce15764ec05dade6f0770f1a0a4a17af212c7015681ba16594e73f9b6e1"
+      "sha256": "46121a86f5372b513ae21bc33709b6ca8e5bc7389e641a7acac0c4213a953acf",
+      "size": 224208,
+      "normalized_sha256": "18bfc1924e2d1b0952697362360ac2037ff8cc11e750ac46d767b7a85668224b"
     },
     "web/package.json": {
       "role": "index",
-      "sha256": "7ba51612ac24b443cd83755f6476393e9ca05436dc49d54b03b80ceffe12269f",
-      "size": 1689,
-      "normalized_sha256": "a13d3dc1347c6689d9e01cdf2b7ef9ed5dc8ca55cc4effe7c622e503cc610db6"
+      "sha256": "906ef88f5fc285ebd2e50435235f2a001af98ea681bb3b283e9498a74136d1ff",
+      "size": 1848,
+      "normalized_sha256": "2353a0616d440a954d1a46dcdb03ed7c98be6bb57ccc641c1297e1d1b2eecab5"
     },
     "web/playwright.config.ts": {
       "role": "index",
@@ -3315,6 +3465,18 @@
       "size": 2343,
       "normalized_sha256": "ce88c1d473e42151e62217d0bfcbf3735527cd41a4ce4b9b9a78bd36d12a582b"
     },
+    "web/src/api/androidTransport.test.ts": {
+      "role": "observe",
+      "sha256": "632bc91380d2fefa54ad7f08b2cf65b7481620a20796b4a36cbf3c3aba27af76",
+      "size": 2825,
+      "normalized_sha256": "632bc91380d2fefa54ad7f08b2cf65b7481620a20796b4a36cbf3c3aba27af76"
+    },
+    "web/src/api/androidTransport.ts": {
+      "role": "index",
+      "sha256": "36cd492f2586d1a894744d4cb32ee8c270622a2723483bec717f652933b67cb6",
+      "size": 1373,
+      "normalized_sha256": "36cd492f2586d1a894744d4cb32ee8c270622a2723483bec717f652933b67cb6"
+    },
     "web/src/api/client.test.ts": {
       "role": "observe",
       "sha256": "0aa69ee2812ed202318a6262ab989e4b439d93d33d54ef15c82318e49d9e2e88",
@@ -3323,9 +3485,9 @@
     },
     "web/src/api/client.ts": {
       "role": "index",
-      "sha256": "30549f8a9455b1c539d464c15e338e259507f889d9c023ce28196ae04a075a02",
-      "size": 2793,
-      "normalized_sha256": "30549f8a9455b1c539d464c15e338e259507f889d9c023ce28196ae04a075a02"
+      "sha256": "2423624435c0e0afcbe12033e3b60994bef851d53ad0ea33c9b2ddd5d8e316bd",
+      "size": 3057,
+      "normalized_sha256": "2423624435c0e0afcbe12033e3b60994bef851d53ad0ea33c9b2ddd5d8e316bd"
     },
     "web/src/api/types.ts": {
       "role": "index",
@@ -3821,9 +3983,9 @@
     },
     "web/src/main.tsx": {
       "role": "index",
-      "sha256": "d0e5bdabb088814435c84bb9922c0a6140632cbfc3a2bd0a7534551a5f81711f",
-      "size": 922,
-      "normalized_sha256": "d0e5bdabb088814435c84bb9922c0a6140632cbfc3a2bd0a7534551a5f81711f"
+      "sha256": "10ffeeebb43549cd4d3a4d586e73af207e3b9fa5b7f2e3dc605510e1daf919f5",
+      "size": 1287,
+      "normalized_sha256": "10ffeeebb43549cd4d3a4d586e73af207e3b9fa5b7f2e3dc605510e1daf919f5"
     },
     "web/src/pages/AuthPage.test.tsx": {
       "role": "observe",

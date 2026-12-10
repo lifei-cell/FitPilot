@@ -1,5 +1,6 @@
 node_modules
 dist
+android
 .npm-cache
 .wrangler
 *.log

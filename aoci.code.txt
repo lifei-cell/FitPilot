@@ -822,32 +822,34 @@ hard-negatives-v2.json[TA5T]: F:提供第二组针对语料缺失事实的独立
 holdout-v1.json[TA4T]: F:固定 MiniLM 留出题的类别、预期来源及具体支持文段 | R:code:src/test/java/com/fitpilot/evaluation/RealEmbeddingRetrievalBenchmark.java | A:- | S:-
 
 ===/<repository>/web/===
-.dockerignore[FV3T]: F:缩小 Web 镜像上下文，排除依赖、产物、缓存和本地 Wrangler 状态 | R:code:web/Dockerfile | A:- | S:-
+.dockerignore[FV3T]: F:缩小 Web 镜像构建上下文，排除 Android 工程、前端产物、依赖和本地状态 | R:code:web/Dockerfile | A:- | S:-
 .gitignore[FV3T]: F:让 Git 忽略 Web 的依赖、测试输出、环境和部署运行文件 | R:- | A:- | S:-
 Dockerfile[OV5T]: F:用 Node 构建 Web 和公共静态资源，以固定多架构摘要的无特权 Nginx 镜像托管 | R:code:web/nginx.conf,code:web/package.json,code:web/src/features/exercise/exerciseMediaCatalog.ts | A:8080,/healthz | S:动作示意图随 public 进入产物，前端同源媒体映射依赖这些文件
-README.md[SU3T]: F:记录 Web 启动、相对 API、测试入口与动作媒体来源及许可 | R:code:web/package.json,code:web/src/features/exercise/exerciseMediaCatalog.ts | A:- | S:-
-eslint.config.js[FQ4T]: F:配置 TypeScript ESLint、React Hooks 与未用变量的检查规则 | R:- | A:- | S:-
+README.md[SU3T]: F:记录 Web 开发测试、动作媒体许可及 Android 调试包构建与验收方式 | R:code:web/package.json,code:web/capacitor.config.ts | A:npm run android:sync,adb reverse | S:-
+eslint.config.js[FQ4T]: F:配置 TypeScript、React Hooks 和未用变量检查，排除 Android 工程及前端生成目录 | R:- | A:- | S:-
 index.html[EU3T]: F:定义中文页面壳、视口、品牌元数据与 React 模块入口 | R:code:web/src/main.tsx | A:#root | S:-
 nginx.conf[ON6T]: F:托管 SPA 静态文件与健康检查，并将 API 转发到后端 | R:code:deploy/k8s/base/web-backend-alias.yml | A:/healthz,/api/,/sw.js | S:应用路由回落 index.html；Service Worker 响应要求重新验证
-package.json[FV6T]: F:声明前端依赖、构建、多类测试及质量门禁脚本 | R:- | A:npm run quality | S:Playwright 门禁顺序执行普通及离线两套配置
+package.json[FV6T]: F:声明 Web 依赖、质量门禁及 Capacitor Android 资源同步脚本 | R:code:web/capacitor.config.ts | A:npm run quality,npm run android:sync | S:Android 同步先构建 Web 产物。Playwright 依次执行普通与离线套件
 playwright.config.ts[FQ4T]: F:配置普通 Playwright 浏览器场景与隔离预览地址 | R:- | A:e2e,4174 | S:-
 playwright.offline.config.ts[FQ4T]: F:使用生产预览和窄屏单 worker 执行离线恢复浏览器测试 | R:- | A:e2e-offline,4175 | S:-
 tsconfig.json[FV4T]: F:以 ES2022 和 Bundler 模块解引用来严格检查 TS/React 代码 | R:- | A:noEmit,strict | S:-
 vite.config.ts[FV6T]: F:配置 React、托管与开发端代理，构建按内容散列版本化的离线应用壳 | R:code:web/src/main.tsx | A:sw.js | S:只预缓存构建壳与静态资产；所有 API 请求绕过 Worker
 vitest.config.ts[FQ4T]: F:定义 jsdom 单测、MSW 初始化及前端覆盖率门槛 | R:code:web/src/test/setup.ts | A:- | S:四项覆盖率阈值均为 60%
+capacitor.config.ts[FV5T]: F:声明 Capacitor 应用 ID、打包资源目录及 Android 系统栏适配 | R:code:web/android/app/build.gradle | A:dist,com.fitpilot.app,SystemBars | S:静态页面作为本地资源随应用交付
 
 ===/<repository>/web/.openai/===
 hosting.json[FV3T]: F:声明 Web 托管项目当前没有 D1 或 R2 绑定 | R:- | A:d1,r2 | S:-
 
 ===/<repository>/web/src/===
 App.tsx[EU5T]: F:依认证状态显示登录页或应用壳，按路径懒加载业务页面 | R:code:web/src/auth/AuthContext.tsx,code:web/src/components/AppShell.tsx,code:web/src/pages/AuthPage.tsx | A:App | S:未登录访问独立小结或进度页时保留原地址，认证后继续处理链接上的目标场次或动作
-main.tsx[EU5T]: F:挂载 React、查询客户端及认证上下文，并在生产注册离线壳 Worker | R:code:web/vite.config.ts,code:web/src/App.tsx | A:- | S:-
+main.tsx[EU5T]: F:初始化 React 查询与认证上下文，按平台启动本地页面 | R:code:web/src/api/androidTransport.ts,code:web/vite.config.ts | A:- | S:Android 先恢复设备会话再渲染；Service Worker 仅用于 Web 生产构建
 styles.css[FU4L]: F:定义全局主题、导航、概览以及训练动作等页面区域的响应式样式 | R:code:web/src/main.tsx,code:web/src/pages/DashboardPage.tsx,code:web/src/pages/WorkoutsPage.tsx | A:.dashboard-workout-actions,.exercise-live | S:概览操作区位于装饰数字上方。窄屏隐藏训练动作的装饰序号以腾出记组宽度
 vite-env.d.ts[FV2T]: F:向 TypeScript 提供 Vite 客户端及 import.meta.env 声明 | R:- | A:- | S:-
 
 ===/<repository>/web/src/api/===
-client.ts[IN7T]: F:封装同源 API、访问令牌、统一错误与共享刷新请求 | R:code:web/src/auth/AuthContext.tsx | A:api,AUTH_EXPIRED_EVENT | S:并发 401 共用刷新请求；每个原请求最多重试一次
+client.ts[IN7S]: F:统一 Web 与 Android API 调用、访问令牌、刷新请求及错误处理 | R:code:web/src/api/androidTransport.ts,code:web/src/auth/AuthContext.tsx | A:api,AUTH_EXPIRED_EVENT | S:并发401共用刷新，每个请求最多重试一次。Android 只在刷新返回401或403时清会话，服务暂时不可用时保留本机账户
 types.ts[CN5M]: F:定义 Web 的分页、计划、会话、训练与组回执、反馈、个人纪录状态及引用接口形状 | R:- | A:WorkoutCompletion,WorkoutFeedback,WorkoutPersonalRecordSummary | S:个人纪录统计仅 READY 状态携带计数
+androidTransport.ts[IN6T]: F:在 Android 上桥接 JSON API 请求和本机会话恢复，并保留 Fetch 响应接口 | R:code:web/android/app/src/main/java/com/fitpilot/app/FitPilotApiPlugin.java | A:isAndroidApp,androidFetch,restoreAndroidSession | S:浏览器 AbortSignal 只停止等待原生结果，原生传输受自身超时约束
 
 ===/<repository>/web/src/auth/===
 AuthContext.tsx[AI6S]: F:提供登录、注册、注销和认证过期的前端上下文 | R:code:web/src/api/client.ts | A:AuthProvider,useAuth | S:过期时按前一用户清 Agent 存储并清查询缓存
@@ -983,3 +985,47 @@ ExercisePersonalRecords.tsx[EU5T]: F:展示动作的分类型历史最佳成绩�
 
 ===/<repository>/web/src/features/notification/===
 notification-list.css[FU3T]: F:布局通知列表、类型图标以及可换行的来源和已读操作 | R:code:web/src/pages/NotificationsPage.tsx | A:.notification-list,.notification-actions | S:通知操作保留44像素触控高度
+
+===/<repository>/web/android/===
+.gitignore[FV3S]: F:排除 Android 编译产物、应用签名文件、机器配置及 Capacitor 生成内容 | R:- | A:*.apk,*.keystore,local.properties | S:签名材料和同步复制的 Web 静态包不纳入提交
+build.gradle[FV5T]: F:声明 Android Gradle 与 Google Services 插件、公共依赖仓库及根清理任务 | R:code:web/android/variables.gradle | A:clean | S:-
+capacitor.settings.gradle[FV4T]: F:从 npm 安装目录定位 Capacitor Android Gradle 模块 | R:- | A:capacitor-android | S:由 Capacitor 同步重写
+gradle.properties[FV3T]: F:设置 Android Gradle JVM 内存和 AndroidX 支持 | R:- | A:org.gradle.jvmargs,android.useAndroidX | S:-
+gradlew[XV3M]: F:通过 POSIX 启动脚本定位 Java 并执行仓库固定的 Gradle Wrapper | R:- | A:gradlew | S:-
+gradlew.bat[XV3T]: F:通过 Windows 批处理定位 Java 并执行仓库固定的 Gradle Wrapper | R:- | A:gradlew.bat | S:-
+settings.gradle[FV4T]: F:加载 Android 应用、Cordova 兼容工程及 Capacitor Gradle 模块声明 | R:code:web/android/capacitor.settings.gradle | A:app,capacitor-cordova-android-plugins | S:-
+variables.gradle[FV5T]: F:集中声明 Android 最低版本、编译与目标 SDK 及模板依赖版本 | R:- | A:minSdkVersion,compileSdkVersion,targetSdkVersion | S:-
+
+===/<repository>/web/android/app/===
+.gitignore[FV2T]: F:从应用模块版本管理范围排除 Gradle 构建目录内容 | R:- | A:- | S:-
+build.gradle[FV7T]: F:配置 Android 应用的包标识、构建变体、SDK、认证传输依赖及 API 源 | R:code:web/android/variables.gradle,code:web/android/app/capacitor.build.gradle | A:FITPILOT_ANDROID_API_ORIGIN,:app:assembleDebug | S:默认仅调试版可使用 USB 转发的回环 HTTP。指定地址仅接受无路径的 HTTPS 源，发布构建要求显式设置
+capacitor.build.gradle[FV3T]: F:接入 Capacitor 同步生成的 Gradle 应用依赖段和编译选项 | R:code:web/android/app/build.gradle | A:JavaVersion.VERSION_21,postBuildExtras | S:由 Capacitor 同步重写
+proguard-rules.pro[FV2T]: F:为应用压缩预留项目规则文件，提供 WebView 保留成员与行号示例 | R:- | A:- | S:-
+
+===/<repository>/web/android/app/src/debug/===
+AndroidManifest.xml[FS4T]: F:将回环 HTTP 网络策略叠加到 Android 调试变体 | R:code:web/android/app/src/debug/res/xml/debug_network_security.xml | A:- | S:-
+
+===/<repository>/web/android/app/src/debug/res/xml/===
+debug_network_security.xml[FS5T]: F:限定调试变体的明文 HTTP 仅允许 IPv4 回环主机 | R:code:web/android/app/src/debug/AndroidManifest.xml | A:127.0.0.1 | S:不包含子域
+
+===/<repository>/web/android/app/src/main/===
+AndroidManifest.xml[ES6T]: F:登记 Android 启动 Activity、应用图标、联网权限和文件提供者 | R:code:web/android/app/src/main/java/com/fitpilot/app/MainActivity.java,code:web/android/app/src/main/res/xml/data_extraction_rules.xml | A:android.permission.INTERNET,android:usesCleartextTraffic | S:主清单关闭备份和明文访问；调试变体另行允许回环 HTTP
+
+===/<repository>/web/android/app/src/main/java/com/fitpilot/app/===
+AndroidSessionStore.java[PI7T]: F:用 Android Keystore 的 AES-GCM 密钥加密并恢复设备内访问令牌和刷新令牌 | R:code:web/android/app/src/main/java/com/fitpilot/app/FitPilotApiPlugin.java | A:load,save,clear | S:使用 API 源作为认证附加数据；切换源或无法解密时清理本机会话，轮换时两种令牌一次写入
+FitPilotApiPlugin.java[IN8S]: F:将打包页面的 FitPilot API 请求转发到构建期配置的服务并管理原生认证会话 | R:code:web/android/app/src/main/java/com/fitpilot/app/AndroidSessionStore.java,code:web/src/api/androidTransport.ts,code:src/main/java/com/fitpilot/auth/controller/AuthController.java | A:FitPilotApi,request,restoreSession | S:仅转发同一配置源下的 API 路径，禁跟随重定向。登录、续期和退出顺序执行，刷新 Cookie 只在原生侧使用；退出先清设备会话
+MainActivity.java[EU5T]: F:启动 Capacitor Activity 并在创建桥接运行时前注册 FitPilot API 插件 | R:code:web/android/app/src/main/java/com/fitpilot/app/FitPilotApiPlugin.java | A:onCreate | S:-
+
+===/<repository>/web/android/app/src/main/res/drawable/===
+fitpilot_icon.xml[FU2T]: F:绘制 FitPilot 绿色脉搏图标供 Android 启动器和启动屏复用 | R:- | A:fitpilot_icon | S:-
+
+===/<repository>/web/android/app/src/main/res/values/===
+strings.xml[FU2T]: F:声明 Android 应用显示名 | R:- | A:app_name | S:-
+styles.xml[FU3T]: F:配置 Android 启动屏和主 Activity 的深色系统栏及背景 | R:code:web/android/app/src/main/res/drawable/fitpilot_icon.xml | A:AppTheme,AppTheme.NoActionBarLaunch | S:-
+
+===/<repository>/web/android/app/src/main/res/xml/===
+data_extraction_rules.xml[FS5T]: F:配置 Android 12 及以上的云备份与设备迁移数据排除规则 | R:code:web/android/app/src/main/AndroidManifest.xml | A:cloud-backup,device-transfer | S:同时排除凭据保护和设备保护的应用根目录
+file_paths.xml[FS3T]: F:定义 Android FileProvider 可映射的外置存储和缓存目录 | R:code:web/android/app/src/main/AndroidManifest.xml | A:my_images,my_cache_images | S:-
+
+===/<repository>/web/android/gradle/wrapper/===
+gradle-wrapper.properties[FV4T]: F:固定 Gradle Wrapper 发行包、下载超时及 SHA-256 校验 | R:- | A:distributionUrl,distributionSha256Sum | S:-
