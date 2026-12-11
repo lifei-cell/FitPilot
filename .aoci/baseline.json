@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-11-19T00:38:46Z",
-  "updated_at": "2026-12-11T08:51:40Z",
+  "updated_at": "2026-12-11T09:15:26Z",
   "files": {
     ".dockerignore": {
       "role": "index",
@@ -83,9 +83,9 @@
     },
     "Dockerfile": {
       "role": "index",
-      "sha256": "058f375b211bc69d46a0f25073f8566b9e66333b4807ab8b1f2bf42fd5677f09",
-      "size": 1341,
-      "normalized_sha256": "058f375b211bc69d46a0f25073f8566b9e66333b4807ab8b1f2bf42fd5677f09"
+      "sha256": "13f5accd4290ee730c5983b78a1bc8c0e10cdd3dbd2db9b066578e8325de4ebe",
+      "size": 1446,
+      "normalized_sha256": "13f5accd4290ee730c5983b78a1bc8c0e10cdd3dbd2db9b066578e8325de4ebe"
     },
     "README.md": {
       "role": "index",
@@ -95,9 +95,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "4089ad23c0d338dfea7901aea971a603923588b45a2d443826b89bd82996769f",
-      "size": 175025,
-      "normalized_sha256": "4089ad23c0d338dfea7901aea971a603923588b45a2d443826b89bd82996769f"
+      "sha256": "c48380881eb5caf97afd97ab2414e109dc00ca550cbab1c9dfb55e7e5d1c2c72",
+      "size": 175122,
+      "normalized_sha256": "c48380881eb5caf97afd97ab2414e109dc00ca550cbab1c9dfb55e7e5d1c2c72"
     },
     "aoci.database.txt": {
       "role": "index",

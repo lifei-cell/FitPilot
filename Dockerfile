@@ -13,8 +13,9 @@ LABEL org.opencontainers.image.title="FitPilot" \
       org.opencontainers.image.version="${APP_VERSION}" \
       org.opencontainers.image.revision="${GIT_REVISION}" \
       org.opencontainers.image.source="https://github.com/${GITHUB_REPOSITORY}"
+# Refresh the Jammy glibc packages inherited from the runtime image (USN-9730-1).
 RUN apt-get update \
-    && apt-get install --no-install-recommends -y curl \
+    && apt-get install --no-install-recommends -y curl libc-bin libc6 locales \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --system --gid 10001 fitpilot \
     && useradd --system --uid 10001 --gid fitpilot --home /app --shell /usr/sbin/nologin fitpilot

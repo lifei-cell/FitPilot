@@ -8,7 +8,7 @@
 .gitleaks.toml[FS4T]: F:沿用默认泄露规则并按路径豁免合成 JWT 及证据清单的 SHA-256 | R:- | A:Gitleaks allowlists | S:-
 .gitleaksignore[FS3T]: F:按历史提交、文件、规则和行号登记已知密钥扫描误报 | R:- | A:Gitleaks fingerprints | S:-
 AGENTS.md[SG5S]: F:规定 AOCI 会话加载、证据约束、机器批次和任务收尾流程 | R:- | A:aoci_rules,aoci_overview,aoci_maintain | S:上下文压缩后须重新绑定完整交付；旧收据不能证明模型当前认知
-Dockerfile[OV6T]: F:用两阶段镜像构建后端 JAR，以非 root 用户运行 Java 21 服务 | R:code:pom.xml | A:8080,9091 | S:容器存活检查走独立管理端口的 Actuator
+Dockerfile[OV6T]: F:构建后端 JAR，在 Jammy 运行镜像中更新 glibc 软件包，并以非 root 用户运行 Java 21 服务 | R:code:pom.xml | A:8080,9091 | S:显式更新基础镜像继承的 libc6、libc-bin 和 locales。存活检查使用独立管理端口的 Actuator
 README.md[SG6M]: F:介绍力量训练、弱网恢复和 AI 教练功能，提供 Linux 启动、Bash 测试、架构和交付证据入口 | R:code:docs/project-structure.md,code:docker-compose.yml,code:integrations/pi-coach/README.md,code:docs/runbooks/release-rollback.md | A:- | S:CI 与镜像发布证据绑定各自提交；移动浏览器自动化之外仍需真机验收，生产另走手动交付门禁
 docker-compose.dual-instance.yml[TR5T]: F:以共享 PostgreSQL、Redis 和 Kafka 的两个后端实例重放事件恢复场景 | R:code:docker-compose.yml,code:scripts/operations/run-dual-instance-event-recovery.sh | A:app-a,app-b | S:关闭缓存、限流和 AI，缩短 Outbox 轮询与领取超时以隔离实验
 docker-compose.yml[OV7M]: F:启动 FitPilot 本地应用、数据依赖、可选观测及故障服务，并向应用转发嵌入模型版本 | R:code:Dockerfile,code:.env.example | A:observability,fault,EMBEDDING_MODEL_REVISION | S:Kafka 禁用自动建主题并分别广播容器内外地址
