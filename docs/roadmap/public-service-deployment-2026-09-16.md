@@ -24,7 +24,7 @@
 
 ## 仓库入口与当前缺口
 
-- 发布：`.github/workflows/deploy.yml`、`scripts/delivery/run-delivery-gate.ps1`。GitHub `production` Environment 当前报告为 `SKIPPED`，缺生产 `KUBE_CONFIG`、源/隔离恢复库 URL 与轮换密钥；执行前需复核实时设置。
+- 发布：`.github/workflows/deploy.yml`、`scripts/delivery/run-delivery-gate.sh`。GitHub `production` Environment 当前报告为 `SKIPPED`，缺生产 `KUBE_CONFIG`、源/隔离恢复库 URL 与轮换密钥；执行前需复核实时设置。
 - 配置：`deploy/k8s/base/configmap.yml`、`deploy/k8s/overlays/production/ingress-patch.yml`、`src/main/resources/application-prod.yml`。域名、依赖端点、TLS 与受维护的入口控制器仍待落地。
 - 备份/回滚：`docs/runbooks/backup-restore.md`、`docs/runbooks/release-rollback.md`。文档中的 RPO/RTO 尚无真实生产演练证明。
 - 现有 `README.md` 与 `docs/release/p1-delivery-validation.md` 的 V18 远端发布证据只绑定对应历史 SHA；V19/V20 的部署顺序还需按最新变更验证。

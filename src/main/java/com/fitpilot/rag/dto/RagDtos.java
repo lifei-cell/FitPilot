@@ -35,6 +35,12 @@ public final class RagDtos {
 
     public record DocumentEmbeddingView(UUID documentId, int documentVersion, String spaceKey, int writtenChunks) {}
 
+    public record BatchEmbeddingView(
+            String spaceKey, int limit, int processedDocuments, int writtenChunks,
+            int failedDocuments, long remainingDocuments, List<EmbeddingFailure> failures) {}
+
+    public record EmbeddingFailure(UUID documentId, String reason) {}
+
     public record SearchResponse(
             UUID retrievalId, String query, String retrievalMode, String embeddingProvider, int candidateCount,
             List<RetrievedContext> contexts, String evidenceDecision, String evidenceReason) {

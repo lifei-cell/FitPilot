@@ -2,7 +2,7 @@
 
 `reports/` 仅存放本地生成结果，不纳入 Git。V1 的三份历史热点读报告已归档至
 [`docs/performance/evidence/v1-hot-read-20260828/`](../docs/performance/evidence/v1-hot-read-20260828/)，
-实验边界见 [V1 报告](../docs/performance/v1-benchmark.md)。`run-v1.ps1` 仍可用于重跑热点读场景。
+实验边界见 [V1 报告](../docs/performance/v1-benchmark.md)。`run-v1.sh` 仍可用于重跑热点读场景。
 
 `v5-mixed.js` 为持续混合负载，`v5-burst.js` 为五分钟突发负载。
 迭代比例约为读 70%、写 20%、Agent 10%；一次写迭代可能包含多个 HTTP 请求，
@@ -36,7 +36,7 @@ docker run --rm --network host \
 `MAX_VUS` 不得小于 `PRE_ALLOCATED_VUS`。现有脚本面向单个 k6 实例，
 分布式执行需要统一规划账号池及 VU ID 范围。
 
-Windows PowerShell 7 可使用 `run-v5.ps1` 保存报告。包装脚本会删除整个
+Linux Bash 可使用 `run-v5.sh` 保存报告，默认通过 host 网络访问 `127.0.0.1:8080`。包装脚本会删除整个
 `setup_data`，避免账号池中的 token 泄漏；直接使用 k6 `--summary-export`
 时也必须删除 `setup_data` 后才能分享报告，不要输出或提交原始账号池。
 

@@ -158,6 +158,19 @@ class FitPilotRagFlowIT {
         assertThat(call(post(reembedPath, ingestedId).header("X-Operations-Token", OPERATIONS_TOKEN), 200)
                 .path("data").path("writtenChunks").asInt()).isZero();
 
+        jdbc.update("""
+                DELETE FROM knowledge_chunk_embedding WHERE chunk_id IN (SELECT id FROM knowledge_chunk WHERE document_id=?)
+                """, ingestedId);
+        JsonNode batch = call(post("/api/v1/operations/rag/documents/reembed")
+                .header("X-Operations-Token", OPERATIONS_TOKEN).param("limit", "10"), 200).path("data");
+        assertThat(batch.path("spaceKey").asText()).isEqualTo(embeddings.spaceKey());
+        assertThat(batch.path("processedDocuments").asInt()).isGreaterThanOrEqualTo(1);
+        assertThat(batch.path("writtenChunks").asInt()).isGreaterThanOrEqualTo(removed);
+        assertThat(batch.path("failures").findValuesAsText("documentId")).doesNotContain(documentId);
+        assertThat(call(get("/api/v1/rag/search").header("Authorization", bearer(token))
+                .param("q", "RPE 8 还剩多少次重复").param("category", "training-theory"), 200)
+                .path("data").path("retrievalMode").asText()).isEqualTo("HYBRID_RRF");
+
         JsonNode feedback = call(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(
                 "/api/v1/rag/retrievals/{id}/feedback", retrievalId).header("Authorization", bearer(token))
                 .contentType("application/json").content(json.writeValueAsBytes(Map.of(

@@ -98,6 +98,33 @@ public class KnowledgeRepository {
                 (rs, row) -> mapDocument(rs), RagCorpus.LIVE.key(), limit);
     }
 
+    public List<DocumentVersion> documentsMissingEmbeddings(String spaceKey, RagCorpus corpus, int limit) {
+        return jdbc.query("""
+                SELECT d.id,d.version FROM knowledge_document d
+                WHERE d.corpus_scope=? AND d.lifecycle_status='ACTIVE'
+                  AND (d.expires_at IS NULL OR d.expires_at>CURRENT_TIMESTAMP)
+                  AND EXISTS (SELECT 1 FROM knowledge_chunk c
+                              WHERE c.document_id=d.id AND c.chunk_type='CHILD'
+                                AND NOT EXISTS (SELECT 1 FROM knowledge_chunk_embedding e
+                                                WHERE e.chunk_id=c.id AND e.space_key=?))
+                ORDER BY d.updated_at,d.id LIMIT ?
+                """, (rs, row) -> new DocumentVersion(rs.getObject(1, UUID.class), rs.getInt(2)),
+                corpus.key(), spaceKey, limit);
+    }
+
+    public long countDocumentsMissingEmbeddings(String spaceKey, RagCorpus corpus) {
+        Long count = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM knowledge_document d
+                WHERE d.corpus_scope=? AND d.lifecycle_status='ACTIVE'
+                  AND (d.expires_at IS NULL OR d.expires_at>CURRENT_TIMESTAMP)
+                  AND EXISTS (SELECT 1 FROM knowledge_chunk c
+                              WHERE c.document_id=d.id AND c.chunk_type='CHILD'
+                                AND NOT EXISTS (SELECT 1 FROM knowledge_chunk_embedding e
+                                                WHERE e.chunk_id=c.id AND e.space_key=?))
+                """, Long.class, corpus.key(), spaceKey);
+        return count == null ? 0 : count;
+    }
+
     public int countChunks(UUID documentId, String type) {
         Integer count = jdbc.queryForObject(
                 "SELECT COUNT(*) FROM knowledge_chunk WHERE document_id=? AND chunk_type=?",

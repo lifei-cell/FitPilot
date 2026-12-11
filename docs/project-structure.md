@@ -10,6 +10,7 @@ FitPilot/
 │   ├── test/java/com/fitpilot/ # 与业务包对应的测试、独立基准实验
 │   └── test/resources/        # 测试专用数据
 ├── web/
+│   ├── android/               # Capacitor Android 应用
 │   ├── src/api/               # HTTP 客户端与接口类型
 │   ├── src/auth/              # 跨页面身份上下文
 │   ├── src/components/        # 通用布局与展示组件
@@ -19,7 +20,8 @@ FitPilot/
 │   ├── e2e/                  # 在线浏览器场景
 │   └── e2e-offline/           # 离线恢复场景
 ├── scripts/
-│   ├── run-quality-gate.ps1   # 稳定的统一验证入口
+│   ├── run-quality-gate.sh    # 稳定的统一验证入口
+│   ├── lib/                  # Bash 入口共享的环境、JSON、HTTP 与证据工具
 │   ├── development/          # 本地开发、演示数据
 │   ├── evaluation/           # Agent / RAG / 真实模型评测
 │   ├── performance/          # 架构对比、积压恢复、写入压测

@@ -25,26 +25,26 @@
 
 在仓库根目录核对发布对象；`<Release Run ID>` 来自成功的 Release Workflow，下载后的 JSON 中 `revision` 必须等于要部署的提交 SHA：
 
-```powershell
+```bash
 git rev-parse HEAD
 gh run list --workflow ci.yml --branch main --limit 5
 gh run list --workflow release.yml --branch main --limit 5
-$releaseRunId = 12345678 # 换成成功的 Release Run ID
-gh run download $releaseRunId --name "ghcr-digests-$releaseRunId" --dir release-evidence/current
-Get-Content release-evidence/current/release-manifest.json
+release_run_id=12345678 # 换成成功的 Release Run ID
+gh run download "$release_run_id" --name "ghcr-digests-$release_run_id" --dir release-evidence/current
+jq . release-evidence/current/release-manifest.json
 ```
 
 ## 3. 创建命名空间和密钥
 
 先在终端确认目标上下文，不要把真实密钥粘贴进命令历史、仓库、Issue 或聊天记录：
 
-```powershell
-$kubeContext = "fitpilot-production" # 换成实际上下文
+```bash
+kube_context=fitpilot-production # 换成实际上下文
 kubectl config current-context
-kubectl --context $kubeContext get nodes
-kubectl --context $kubeContext apply -f deploy/k8s/base/namespace.yml
-kubectl --context $kubeContext auth can-i create jobs -n fitpilot
-kubectl --context $kubeContext auth can-i patch deployments -n fitpilot
+kubectl --context "$kube_context" get nodes
+kubectl --context "$kube_context" apply -f deploy/k8s/base/namespace.yml
+kubectl --context "$kube_context" auth can-i create jobs -n fitpilot
+kubectl --context "$kube_context" auth can-i patch deployments -n fitpilot
 ```
 
 通过云 Secret Manager/External Secrets 或受控一次性安全流程创建 `fitpilot/fitpilot-secrets`，至少有 `DB_PASSWORD`、不少于 32 字节的 `JWT_SECRET`、随机 `OPERATIONS_TOKEN`；启用真实 LLM/Embedding 再加入对应密钥。Kubernetes Secret 的普通 base64 编码不是加密存储，须同时开启集群静态加密和最小 RBAC。`production` GitHub Environment 配置 `KUBE_CONFIG`、`DELIVERY_SOURCE_DATABASE_URL`、`DELIVERY_RESTORE_DATABASE_URL`、`ROTATED_JWT_SECRET`、`ROTATED_OPERATIONS_TOKEN`。后两项即使首次不开启轮换，当前预检也要求非空。源/恢复 URL 使用 `postgresql://...`，指向不同数据库；恢复库必须可被演练覆盖，绝不能指向业务库。
@@ -56,18 +56,18 @@ kubectl --context $kubeContext auth can-i patch deployments -n fitpilot
 3. 工作流执行 Flyway migration Job，再应用生产 overlay，等待 App/Web readiness 并核对部署镜像 digest。下载并保留该 Run 的 `production-delivery-<run-id>` 证据，检查 `migration.log`、`kubernetes-rollout.json`、Pod/Ingress/NetworkPolicy 及事件。
 4. 从外部网络检查 DNS、证书和页面，执行注册/登录、计划、训练开始/记录/完成、退出再登录的冒烟测试。管理端口与数据库端口从公网应无法直接访问。`/api` 不应返回 Web 首页；浏览器网络面板应只看到 HTTPS API 请求。
 
-```powershell
-$appHost = "app.example.com" # 换成实际域名
-Resolve-DnsName $appHost
-curl.exe -I "https://$appHost/"
-kubectl --context $kubeContext -n fitpilot get deploy,pods,svc,ingress
-kubectl --context $kubeContext -n fitpilot rollout status deployment/fitpilot --timeout=5m
-kubectl --context $kubeContext -n fitpilot rollout status deployment/fitpilot-web --timeout=3m
+```bash
+app_host=app.example.com # 换成实际域名
+getent ahosts "$app_host"
+curl -I "https://$app_host/"
+kubectl --context "$kube_context" -n fitpilot get deploy,pods,svc,ingress
+kubectl --context "$kube_context" -n fitpilot rollout status deployment/fitpilot --timeout=5m
+kubectl --context "$kube_context" -n fitpilot rollout status deployment/fitpilot-web --timeout=3m
 ```
 
 ## 5. 补全恢复、告警与常规发布
 
-1. 为受管 PostgreSQL 开启自动备份与 PITR/WAL 归档，配置独立存储的加密逻辑备份和失败告警。迁移完成后先在隔离恢复库运行 `scripts/delivery/prepare-database-drill.ps1`、`run-backup-restore-drill.ps1`；核对 Flyway、关键业务表、备份 SHA-256 和恢复耗时。以后每月演练，形成真实 RPO/RTO 证据。仓库原定 RPO ≤ 5 分钟、RTO ≤ 60 分钟，当前不能当作实测结果。
+1. 为受管 PostgreSQL 开启自动备份与 PITR/WAL 归档，配置独立存储的加密逻辑备份和失败告警。迁移完成后先在隔离恢复库运行 `scripts/delivery/prepare-database-drill.sh`、`run-backup-restore-drill.sh`；核对 Flyway、关键业务表、备份 SHA-256 和恢复耗时。以后每月演练，形成真实 RPO/RTO 证据。仓库原定 RPO ≤ 5 分钟、RTO ≤ 60 分钟，当前不能当作实测结果。
 2. 部署 Prometheus/Alertmanager/Grafana，接入真实通知接收人；验证目标不可达、5xx、P95、数据库连接/磁盘、Kafka lag、Outbox 最老积压和备份失败。Grafana/Actuator 仅在受控网络暴露；通过一次可恢复的故障测试确认通知送达。
 3. Flyway 已应用 V22 且发布门禁已为当前后端镜像记录兼容性后，后续发布可开启 `rollback_drill=true`。确认恢复目标兼容本次数据库迁移。单独演练密钥轮换和旧凭据撤销。生产发布、备份与回滚记录绑定每次 SHA、镜像 digest、环境与时间。见[发布门禁](release-rollback.md)。
 4. 使用手机移动数据而非同一局域网访问，验证登录、训练离线记录与重连同步、锁屏/切后台、Agent 降级、账号切换。记录设备、系统、网络、结果和未解决问题；通过后再扩大真实用户。

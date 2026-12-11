@@ -71,10 +71,9 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - name: Verify release candidate
-        shell: pwsh
         env:
           MAVEN_ARGS: --settings ${{ runner.temp }}/fitpilot-maven/settings.xml
-        run: ./scripts/run-quality-gate.ps1
+        run: ./scripts/run-quality-gate.sh
       - name: Build image for security gate
         run: docker build --build-arg APP_VERSION=main --build-arg GIT_REVISION=${{ needs.select-revision.outputs.revision }} -t fitpilot:release-candidate .
       - name: Scan release candidate

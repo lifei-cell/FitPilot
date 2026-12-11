@@ -96,25 +96,24 @@ Prompt Registry + Model Router → Primary → Fallback → RULE_WORKFLOW
 
 在仓库根目录运行。需要可用的 Docker Engine 和 Docker Compose v2。首次启动时复制环境模板，并在 `.env` 中设置 `DB_PASSWORD`、`JWT_SECRET`（至少 32 字节）和 `OPERATIONS_TOKEN`。
 
-```powershell
-Copy-Item .env.example .env
+```bash
+cp .env.example .env
 ```
 
 保存配置后，启动并验证服务。
 
-```powershell
+```bash
 docker compose up --build --wait
-curl.exe -fsS http://localhost:4173/healthz
-curl.exe -fsS http://localhost:9091/actuator/health/readiness
+curl -fsS http://localhost:4173/healthz
+curl -fsS http://localhost:9091/actuator/health/readiness
 ```
 
 打开 [训练 Web](http://localhost:4173) 注册并登录。开发环境提供 [Swagger](http://localhost:8080/swagger-ui.html)，Actuator 的 `9091` 端口仅绑定本机。`prod` profile 默认关闭 Swagger/OpenAPI。
 
 启动完整可观测栈：
 
-```powershell
-$env:OTEL_TRACING_EXPORT_ENABLED = "true"
-docker compose --profile observability up --build -d --wait
+```bash
+OTEL_TRACING_EXPORT_ENABLED=true docker compose --profile observability up --build -d --wait
 ```
 
 默认使用规则工作流，训练流程可以直接体验。需要本地模型推理时，可以通过 Pi 接入已授权的 ChatGPT 订阅。 [Pi 接入说明](integrations/pi-coach/README.md)
@@ -123,21 +122,21 @@ docker compose --profile observability up --build -d --wait
 
 演示数据仅用于本地 Docker 环境，采用显式脚本而非 Flyway 自动迁移，避免进入生产数据库。先启动 Compose 后执行：
 
-```powershell
-.\scripts\development\seed-demo-data.ps1
+```bash
+./scripts/development/seed-demo-data.sh
 ```
 
 然后使用 `demo_athlete` / `FitPilotDemo2026!` 登录。脚本可重复执行，只维护该演示账号的数据；包含已激活的训练计划、5 次已完成训练、趋势指标、个人纪录、通知和一篇待索引的卧推知识库样例。
 
 只在本机开发时，也可先启动 pgvector PostgreSQL、Redis、Kafka 和 Elasticsearch，再执行：
 
-```powershell
-$env:DB_PASSWORD = "your-password"
-$env:JWT_SECRET = "your-at-least-32-byte-development-secret"
+```bash
+export DB_PASSWORD="your-password"
+export JWT_SECRET="your-at-least-32-byte-development-secret"
 mvn spring-boot:run
 ```
 
-项目自带 `.mvn/maven.config`，依赖缓存写入项目内，避免 Windows 全局 Maven 仓库权限问题。
+项目自带 `.mvn/maven.config`，依赖缓存写入项目内，避免依赖全局 Maven 仓库权限。
 
 ## 核心 API
 
@@ -182,20 +181,20 @@ mvn spring-boot:run
 - 所有运维 API 统一使用 `OPERATIONS_TOKEN` 和 `X-Operations-Token`，采用常量时间比较且不记录 Token。
 - LLM 审计脱敏并默认保留 30 天；Prompt、模型、Token、费用、时延与降级状态可追踪。
 - PR 使用 Epley 公式，支持最大重量、Estimated 1RM、3/5/8/10RM、单组最大容量。
-- Flyway 迁移覆盖 V1–V23。V19 增加训练组离线回执，V20 增加 Outbox 领取 token，V21 为知识索引增加版本写入保护，V22 隔离在线知识与评测语料，V23 为训练完成事件关联个人纪录消费回执增加索引。
+- Flyway 迁移覆盖 V1–V24。V19 增加训练组离线回执，V20 增加 Outbox 领取 token，V21 为知识索引增加版本写入保护，V22 隔离在线知识与评测语料，V23 为训练完成事件关联个人纪录消费回执增加索引，V24 按模型版本隔离知识向量空间。
 - Agent 产品价值指标覆盖 D7 会话留存、建议决策漏斗、确认转化、规则降级、单次成功成本，以及训练调整前后的完成率、疼痛、容量和 PR；通过受保护 Operations API、Prometheus 与 Grafana 展示。
 - 写请求可携带 `Idempotency-Key`，Redis 原子占位并回放成功响应。
 - API 和登录分别使用 Redis Lua Token Bucket；Lua compare-and-delete 安全释放分布式锁。
 
 ## 测试
 
-在仓库根目录执行统一质量门禁。需要 PowerShell、Java 21、Maven、Node.js 22.13 或更高版本以及可供 Testcontainers 使用的 Docker Engine。
+在仓库根目录执行统一质量门禁。需要 Bash、Java 21、Maven、Node.js 22.13 或更高版本以及可供 Testcontainers 使用的 Docker Engine。
 
-```powershell
-./scripts/run-quality-gate.ps1
+```bash
+./scripts/run-quality-gate.sh
 ```
 
-统一门禁依次执行 Maven、真实 ESLint、TypeScript 类型检查、Vitest + React Testing Library + MSW 覆盖率测试、生产构建和 Playwright Chromium E2E。首次运行会安装锁定依赖和 Chromium；已准备环境可使用 `-SkipInstall -SkipBrowserInstall`，但不会跳过任何测试。
+统一门禁依次执行 Maven、真实 ESLint、TypeScript 类型检查、Vitest + React Testing Library + MSW 覆盖率测试、生产构建和 Playwright Chromium E2E。首次运行会安装锁定依赖和 Chromium；已准备环境可使用 `--skip-install --skip-browser-install`，但不会跳过任何测试。
 
 `mvn verify` 额外执行 pgvector、Elasticsearch、Redis、Kafka Testcontainers E2E 和 Mock OpenAI-compatible 端到端链路。ArchUnit 自动阻断 Controller 直连 Mapper、领域层反向依赖基础设施、跨模块绕过 Application Service/领域事件以及业务模块循环依赖。Maven Enforcer 禁止 `skipTests`、`skipITs`、`maven.test.skip`，Surefire/Failsafe 要求测试集非空，最终门禁解析两类 XML 报告并要求跳过数严格为 0；同时阻断整体行覆盖率低于 60% 或关键包低于 70% 的构建。
 
@@ -203,7 +202,7 @@ mvn spring-boot:run
 
 前端也可单独执行：
 
-```powershell
+```bash
 cd web
 npm ci
 npm run lint          # ESLint
@@ -238,26 +237,25 @@ V6 的持久化会话、训练计划调节与 RAG 治理见 [AI 产品价值闭�
 
 在没有生产凭据时，可用一次性 Kind 集群真实执行同一套脚本：
 
-```powershell
-.\scripts\delivery\run-kind-delivery-drill.ps1 -KindExecutable kind
+```bash
+./scripts/delivery/run-kind-delivery-drill.sh --kind-executable kind
 ```
 
 运行手册见 [发布与回滚](docs/runbooks/release-rollback.md)、[备份恢复](docs/runbooks/backup-restore.md) 和 [密钥轮换](docs/runbooks/secret-rotation.md)。
 
 ## V1 性能验证
 
-```powershell
-$env:RATE_LIMIT_ENABLED = "false" # 隔离测试缓存读路径
-docker compose up --build -d
-.\load-test\run-v1.ps1
+```bash
+RATE_LIMIT_ENABLED=false docker compose up --build -d # 隔离测试缓存读路径
+./load-test/run-v1.sh
 ```
 
 本机 10 秒分档实测的热点动作详情读取：100/500 QPS 无丢弃，1000 QPS 实际 998.83 req/s、0% HTTP 失败、P95 1.76ms，但有 6 次 dropped iterations。原始数据和边界说明见 [V1 性能报告](docs/performance/v1-benchmark.md)。该结果只代表单机热点 GET，不代表完整业务容量。
 
 ## 历史 V5 生产验证
 
-```powershell
-./scripts/production-validation/run-production-validation.ps1
+```bash
+./scripts/production-validation/run-production-validation.sh
 ```
 
 脚本执行 Maven/Testcontainers、完整 observability 在线联调与真实告警演练、30 分钟混合流量、5 分钟突发流量、运行时资源采集和隔离环境清理，并生成 [P0 生产验收报告](docs/release/p0-production-validation.md)。性能结果见 [V5 验证报告](docs/performance/v5-production-validation.md)，远端门禁见 [V5 发布清单](docs/release/v5-validation.md)。该报告记录的是 V5/Flyway V9 历史性能基线，不替代 V6/V14 功能验收，也不能外推为真实生产容量。

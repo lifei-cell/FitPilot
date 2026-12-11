@@ -43,19 +43,24 @@ jobs:
         run: |
           npm ci --ignore-scripts
           npm test
-      - name: Load-test account isolation regression
-        run: node --experimental-vm-modules --test load-test/v5-users.test.mjs
+      - name: Load-test wrappers and account isolation regression
+        run: |
+          bash load-test/test-run-v5.sh
+          node --experimental-vm-modules --test load-test/v5-users.test.mjs
       - name: V22 delivery gate regression
-        shell: pwsh
-        run: ./scripts/delivery/test-v22-rollout.ps1
+        run: ./scripts/delivery/test-v22-rollout.sh
+      - name: Secret rotation recovery regression
+        run: ./scripts/delivery/test-secret-rotation.sh
+      - name: Linux quality gate argument regression
+        run: ./scripts/test-quality-gate.sh
+      - name: Linux HTTP helper regression
+        run: ./scripts/test-http-json.sh
       - name: Backend quality gate
-        shell: pwsh
         env:
           MAVEN_ARGS: --settings ${{ runner.temp }}/fitpilot-maven/settings.xml
-        run: ./scripts/run-quality-gate.ps1 -BackendOnly
+        run: ./scripts/run-quality-gate.sh --backend-only
       - name: Web quality gate
-        shell: pwsh
-        run: ./scripts/run-quality-gate.ps1 -WebOnly
+        run: ./scripts/run-quality-gate.sh --web-only
       - name: Trivy dependency scan from CycloneDX SBOM
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
@@ -155,3 +160,4 @@ jobs:
       - uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_VERSION: "8.28.0"

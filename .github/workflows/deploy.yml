@@ -85,34 +85,33 @@ jobs:
           test "$(kubectl auth can-i patch secrets -n fitpilot)" = yes
       - name: Prepare isolated restore target
         if: inputs.backup_restore_drill
-        shell: pwsh
         env:
           SOURCE_DATABASE_URL: ${{ secrets.DELIVERY_SOURCE_DATABASE_URL }}
           RESTORE_DATABASE_URL: ${{ secrets.DELIVERY_RESTORE_DATABASE_URL }}
         run: >-
-          ./scripts/delivery/prepare-database-drill.ps1
-          -KubeContext '${{ inputs.kube_context }}'
-          -SourceDatabaseUrl $env:SOURCE_DATABASE_URL
-          -RestoreDatabaseUrl $env:RESTORE_DATABASE_URL
+          ./scripts/delivery/prepare-database-drill.sh
+          --kube-context '${{ inputs.kube_context }}'
+          --source-database-url "$SOURCE_DATABASE_URL"
+          --restore-database-url "$RESTORE_DATABASE_URL"
       - name: Run migration, rollout, rollback, restore and rotation gates
-        shell: pwsh
         env:
           ROTATED_JWT_SECRET: ${{ secrets.ROTATED_JWT_SECRET }}
           ROTATED_OPERATIONS_TOKEN: ${{ secrets.ROTATED_OPERATIONS_TOKEN }}
         run: |
-          $parameters = @{
-            KubeContext = '${{ inputs.kube_context }}'
-            AppImage = $env:APP_IMAGE
-            WebImage = $env:WEB_IMAGE
-            RotatedJwtSecret = $env:ROTATED_JWT_SECRET
-            RotatedOperationsToken = $env:ROTATED_OPERATIONS_TOKEN
-            EvidenceDirectory = $env:EVIDENCE_DIR
-          }
-          if ('${{ inputs.rollback_drill }}' -eq 'true') { $parameters.RollbackDrill = $true }
-          if ('${{ inputs.backup_restore_drill }}' -eq 'true') { $parameters.BackupRestoreDrill = $true }
-          if ('${{ inputs.secret_rotation_drill }}' -eq 'true') { $parameters.SecretRotationDrill = $true }
-          if ('${{ inputs.revoke_previous_jwt }}' -eq 'true') { $parameters.RevokePreviousJwt = $true }
-          ./scripts/delivery/run-delivery-gate.ps1 @parameters
+          set -euo pipefail
+          parameters=(
+            --kube-context '${{ inputs.kube_context }}'
+            --app-image "$APP_IMAGE"
+            --web-image "$WEB_IMAGE"
+            --rotated-jwt-secret "$ROTATED_JWT_SECRET"
+            --rotated-operations-token "$ROTATED_OPERATIONS_TOKEN"
+            --evidence-directory "$EVIDENCE_DIR"
+          )
+          [[ '${{ inputs.rollback_drill }}' != true ]] || parameters+=(--rollback-drill)
+          [[ '${{ inputs.backup_restore_drill }}' != true ]] || parameters+=(--backup-restore-drill)
+          [[ '${{ inputs.secret_rotation_drill }}' != true ]] || parameters+=(--secret-rotation-drill)
+          [[ '${{ inputs.revoke_previous_jwt }}' != true ]] || parameters+=(--revoke-previous-jwt)
+          ./scripts/delivery/run-delivery-gate.sh "${parameters[@]}"
       - name: Collect final Kubernetes evidence
         if: always()
         run: |

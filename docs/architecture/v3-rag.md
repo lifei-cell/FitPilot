@@ -47,7 +47,7 @@ Elasticsearch 不可用时返回 `VECTOR_ONLY`。向量调用失败或当前空�
 V24 保留历史向量，但新版本只读取明确标记模型版本的向量。滚动升级时保持原模型配置，待所有常驻实例都使用 V24 后再切换模型。原版本需要向量召回时，也用下面的操作重新生成一遍。
 
 1. 启动使用候选模型配置的 V24 实例，连接同一知识库，暂不接收用户检索流量。如果供应商在相同模型名和地址下更换权重，设置新的 `EMBEDDING_MODEL_REVISION`。
-2. 对要上线的文档逐个调用 `POST /api/v1/operations/rag/documents/{id}/reembed`。接口只为该实例的模型版本补齐当前文档的缺失分块，重复调用返回 `writtenChunks=0`。正文并发换版时返回 409，重试时读取新版本。该操作保留原文、文档版本、分块 ID、BM25 索引和其他模型的向量。
+2. 对要上线的文档调用 `POST /api/v1/operations/rag/documents/reembed?limit=10` 批量补齐当前模型空间，或用 `POST /api/v1/operations/rag/documents/{id}/reembed` 单独补算。批量接口只挑选仍缺当前空间向量的 ACTIVE 文档，逐文档写入；单文档失败会记录在 `failures`，不阻断其他文档。返回的 `remainingDocuments` 是本次处理后的剩余数量，重复调用直到为 0。重复补算返回 `writtenChunks=0`；正文并发换版时该文档返回 409，重试时读取新版本。两种操作都保留原文、文档版本、分块 ID、BM25 索引和其他模型的向量。`limit` 只限制本次文档数，外部 Embedding 每个缺失分块仍是一次 Provider 请求；延迟敏感时可降低 `limit` 并多次调用。
 3. 在候选实例上验证检索指标和引用。切换前再次补算准备期间新增或修订的文档。验证通过后切换流量或配置。回退到旧模型配置时可使用仍然存在的旧版本向量，期间修订过的文档可重新补算。
 
 ### 向量查询对照
@@ -86,6 +86,7 @@ Authorization: Bearer <jwt>
 ```http
 POST   /api/v1/operations/rag/documents
 GET    /api/v1/operations/rag/documents?limit=50
+POST   /api/v1/operations/rag/documents/reembed?limit=10
 POST   /api/v1/operations/rag/documents/{id}/reindex
 POST   /api/v1/operations/rag/documents/{id}/reembed
 DELETE /api/v1/operations/rag/documents/{id}
